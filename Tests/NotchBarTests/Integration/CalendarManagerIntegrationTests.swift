@@ -97,6 +97,26 @@ final class CalendarManagerIntegrationTests: XCTestCase {
         XCTAssertTrue(manager.selectedCalendars(using: Fixtures.preferences()).isEmpty)
     }
 
+    func test_storeChange_keepsTheSelection_whenATrackedCalendarIsMissing() async {
+        let manager = Fixtures.calendarManager(state: .granted, status: .fullAccess)
+        let preferences = Fixtures.preferences(selected: ["resyncing"])
+
+        await manager.handleStoreChanged(using: preferences)
+
+        XCTAssertEqual(preferences.selectedCalendarIdentifiers, ["resyncing"])
+    }
+
+    func test_currentSnapshot_asksForACalendar_whenNoTrackedOneExistsAnymore() {
+        let manager = CalendarManager(
+            authorizationState: .granted,
+            availableCalendars: [EKCalendar(for: .event, eventStore: EKEventStore())]
+        )
+
+        let snapshot = manager.currentSnapshot(selectedCalendarIDs: ["deleted"])
+
+        XCTAssertEqual(snapshot.state, .noCalendar)
+    }
+
     func test_fetchWindow_reachesBackFarEnoughForLongEvents() {
         let now = Date()
 

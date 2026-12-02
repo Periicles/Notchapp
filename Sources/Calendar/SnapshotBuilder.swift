@@ -22,7 +22,7 @@ enum SnapshotBuilder {
         // Overlapping events: the one ending first is the one the user is
         // waiting on; the others are only counted.
         let running = relevant.filter { $0.startDate <= now && $0.endDate > now }
-        let endOfToday = calendar.startOfDay(for: now.addingTimeInterval(86400))
+        let endOfToday = startOfDay(daysAfter: 1, now, calendar: calendar)
         let upcoming = relevant.filter { $0.startDate > now }
         let allDayTitles = allDayEvents
             .filter { selectedCalendarIDs.contains($0.calendarIdentifier) }
@@ -81,8 +81,7 @@ enum SnapshotBuilder {
         let title = event.title.nilIfEmpty
             ?? Localized.string("Upcoming Meeting", locale: locale)
         let time = formattedTime(event.startDate, calendar: calendar, locale: locale)
-        let startOfTomorrow = calendar.startOfDay(for: now.addingTimeInterval(86400))
-        let when = event.startDate < calendar.startOfDay(for: startOfTomorrow.addingTimeInterval(86400))
+        let when = event.startDate < startOfDay(daysAfter: 2, now, calendar: calendar)
             ? Localized.string("tomorrow \(time)", locale: locale)
             : "\(formattedWeekday(event.startDate, calendar: calendar, locale: locale)) \(time)"
 
@@ -229,6 +228,14 @@ enum SnapshotBuilder {
             title: event.title.nilIfEmpty ?? Localized.string("Upcoming Meeting", locale: locale),
             startTimeLabel: formattedTime(event.startDate, calendar: calendar, locale: locale)
         )
+    }
+
+    /// Counted in calendar days: around a clock change a day lasts 23 or 25
+    /// hours, and adding 86 400 s lands on the wrong one.
+    private static func startOfDay(daysAfter days: Int, _ date: Date, calendar: Calendar) -> Date {
+        let today = calendar.startOfDay(for: date)
+        guard let shifted = calendar.date(byAdding: .day, value: days, to: today) else { return today }
+        return calendar.startOfDay(for: shifted)
     }
 
     private static func formatDuration(seconds: Int) -> String {

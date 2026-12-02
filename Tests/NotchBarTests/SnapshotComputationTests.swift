@@ -51,6 +51,61 @@ final class SnapshotComputationTests: XCTestCase {
     private let english = Locale(identifier: "en_GB")
     private let french = Locale(identifier: "fr_FR")
 
+    // MARK: - Daylight saving
+
+    private func moment(month: Int, day: Int, hour: Int) -> DateComponents {
+        DateComponents(year: 2026, month: month, day: day, hour: hour, minute: 30)
+    }
+
+    /// Both moments are Paris wall-clock times in 2026.
+    private func parisSnapshot(now: DateComponents, eventStart: DateComponents) throws -> EventProgressSnapshot {
+        var paris = Calendar(identifier: .gregorian)
+        paris.timeZone = try XCTUnwrap(TimeZone(identifier: "Europe/Paris"))
+        let current = try XCTUnwrap(paris.date(from: now))
+        let start = try XCTUnwrap(paris.date(from: eventStart))
+
+        let event = makeEvent(
+            startOffset: start.timeIntervalSince(current),
+            durationSeconds: 3600,
+            relativeTo: current
+        )
+
+        return SnapshotBuilder.computeSnapshot(
+            events: [event],
+            selectedCalendarIDs: [calendarID],
+            now: current,
+            calendar: paris,
+            locale: english
+        )
+    }
+
+    func test_laterTheSameDay_isToday_onThe25HourDay() throws {
+        let snapshot = try parisSnapshot(
+            now: moment(month: 10, day: 25, hour: 0),
+            eventStart: moment(month: 10, day: 25, hour: 10)
+        )
+
+        XCTAssertEqual(snapshot.state, .upcomingToday)
+    }
+
+    func test_theNextDay_isNotToday_beforeThe23HourDay() throws {
+        let snapshot = try parisSnapshot(
+            now: moment(month: 3, day: 28, hour: 23),
+            eventStart: moment(month: 3, day: 29, hour: 10)
+        )
+
+        XCTAssertEqual(snapshot.state, .upcomingLater)
+    }
+
+    func test_theNextDay_isNamedTomorrow_whenItLasts25Hours() throws {
+        let snapshot = try parisSnapshot(
+            now: moment(month: 10, day: 24, hour: 12),
+            eventStart: moment(month: 10, day: 25, hour: 10)
+        )
+
+        XCTAssertEqual(snapshot.secondaryMessage?.contains("tomorrow"), true, snapshot.secondaryMessage ?? "")
+    }
+
     // MARK: - .noCalendar
 
     func test_state_isNoCalendar_whenSelectedIDsIsEmpty() {

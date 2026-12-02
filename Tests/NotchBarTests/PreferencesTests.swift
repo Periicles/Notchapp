@@ -205,26 +205,26 @@ final class PreferencesTests: XCTestCase {
         XCTAssertTrue(Preferences(defaults: defaults).notifiesBeforeEvents)
     }
 
-    // MARK: - resolveSelection
+    // MARK: - trackedIdentifiers
 
-    func test_resolveSelection_keepsCurrent_whenStillAvailable() {
+    func test_trackedIdentifiers_keepsTheAvailableSelection() {
         XCTAssertEqual(
-            Preferences.resolveSelection(current: ["b"], available: ["a", "b"]),
-            ["b"]
-        )
-    }
-
-    func test_resolveSelection_dropsRemovedIdentifiers() {
-        XCTAssertEqual(
-            Preferences.resolveSelection(current: ["a", "gone"], available: ["a", "b"]),
+            Preferences.trackedIdentifiers(selected: ["a", "gone"], available: ["a", "b"]),
             ["a"]
         )
     }
 
-    func test_resolveSelection_returnsEmptySet_whenNoneAvailable() {
+    func test_trackedIdentifiers_isEmpty_whenNoSelectedCalendarExists() {
         XCTAssertEqual(
-            Preferences.resolveSelection(current: ["gone"], available: ["a", "b"]),
+            Preferences.trackedIdentifiers(selected: ["gone"], available: ["a", "b"]),
             []
+        )
+    }
+
+    func test_trackedIdentifiers_trustsTheSelection_whileNoCalendarIsLoaded() {
+        XCTAssertEqual(
+            Preferences.trackedIdentifiers(selected: ["a"], available: []),
+            ["a"]
         )
     }
 
