@@ -19,6 +19,10 @@ NotchBar adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   login item still awaits approval.
 - **"Today" and "tomorrow" were wrong near midnight around a clock change**,
   where a day does not last 24 hours.
+- **Pending notifications were wiped and rewritten every 30 seconds.** They are
+  now left alone until the plan changes, and turning the toggle off while a
+  rewrite was in flight no longer leaves some of them pending.
+- **The calendar permission prompt was in English on a French system.**
 
 ## [0.4.1] - 2026-11-12
 

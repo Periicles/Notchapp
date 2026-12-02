@@ -45,6 +45,7 @@ Tests/
 └── NotchBarTests/                 # XCTest target (@testable import NotchBar)
 Supporting/
 ├── Info.plist                     # LSUIElement, calendars usage description, bundle metadata
+├── en.lproj/ + fr.lproj/          # InfoPlist.strings: the translated permission prompt
 └── NotchBar.entitlements          # Sandbox + calendars + outgoing network (update check only)
 ```
 
@@ -58,7 +59,7 @@ Swift Package Manager is the sole build system. This keeps builds fully reproduc
 **`NSPanel` over `NSWindow`**
 The notch overlay is an `NSPanel` configured as `borderless` + `nonactivatingPanel`. This combination keeps the panel visible at the correct screen layer without stealing keyboard focus from the active app.
 
-**Seven-state snapshot model**
+**Eight-state snapshot model**
 `EventProgressModel` holds an `EventProgressSnapshot` — an immutable, `Equatable` value derived from live EventKit data. `CalendarManager` maps EventKit into plain `CalendarEvent` values; `SnapshotBuilder` turns those into a snapshot; the view renders whatever snapshot it receives. All conditional logic is isolated in `SnapshotBuilder.computeSnapshot`, making each state independently testable without a running EventKit store.
 
 **Data flow**

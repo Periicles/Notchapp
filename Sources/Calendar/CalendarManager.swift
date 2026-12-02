@@ -234,14 +234,22 @@ final class CalendarManager: ObservableObject {
         let center = NSWorkspace.shared.notificationCenter
 
         observerTokens.append(
-            center.addObserver(forName: NSWorkspace.screensDidSleepNotification, object: nil, queue: .main) { _ in
-                Task { @MainActor [weak self] in self?.suspendPolling() }
+            center.addObserver(
+                forName: NSWorkspace.screensDidSleepNotification,
+                object: nil,
+                queue: .main
+            ) { [weak self] _ in
+                Task { @MainActor in self?.suspendPolling() }
             }
         )
 
         observerTokens.append(
-            center.addObserver(forName: NSWorkspace.screensDidWakeNotification, object: nil, queue: .main) { _ in
-                Task { @MainActor [weak self] in
+            center.addObserver(
+                forName: NSWorkspace.screensDidWakeNotification,
+                object: nil,
+                queue: .main
+            ) { [weak self] _ in
+                Task { @MainActor in
                     guard let self, self.authorizationState == .granted else { return }
                     await self.refreshEvents(using: preferences)
                     self.startPolling(preferences: preferences)

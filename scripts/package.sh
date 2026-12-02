@@ -34,6 +34,9 @@ cp "$BIN_DIR/$APP_NAME"                    "$CONTENTS/MacOS/$APP_NAME"
 cp -R "$BIN_DIR/${APP_NAME}_${APP_NAME}.bundle" "$CONTENTS/Resources/"
 cp "Supporting/Icon/$APP_NAME.icns"        "$CONTENTS/Resources/$APP_NAME.icns"
 cp "Supporting/Info.plist"                 "$CONTENTS/Info.plist"
+# The permission prompt is translated from the app bundle itself, not from the
+# SwiftPM resource bundle.
+cp -R Supporting/en.lproj Supporting/fr.lproj "$CONTENTS/Resources/"
 /usr/libexec/PlistBuddy -c "Set :CFBundleExecutable $APP_NAME" "$CONTENTS/Info.plist"
 /usr/libexec/PlistBuddy -c "Add :CFBundleIconFile string $APP_NAME" "$CONTENTS/Info.plist" 2>/dev/null \
   || /usr/libexec/PlistBuddy -c "Set :CFBundleIconFile $APP_NAME" "$CONTENTS/Info.plist"
@@ -59,6 +62,8 @@ for lproj in en fr; do
   test -f "$BUNDLE/$lproj.lproj/Localizable.strings" \
     || test -f "$BUNDLE/Contents/Resources/$lproj.lproj/Localizable.strings" \
     || { echo "error: $lproj.lproj missing from the packaged resource bundle" >&2; exit 1; }
+  plutil -lint -s "$CONTENTS/Resources/$lproj.lproj/InfoPlist.strings" \
+    || { echo "error: $lproj InfoPlist.strings missing or malformed" >&2; exit 1; }
 done
 
 echo "==> Ad-hoc signing (applies sandbox entitlements)"

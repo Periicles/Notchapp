@@ -36,9 +36,10 @@ struct SystemNotificationScheduler: NotificationScheduling {
 
 /// Applies a `NotificationPlanner` plan to the system notification centre.
 ///
-/// The whole pending set is replaced on every sync rather than diffed: the plan
-/// is cheap to recompute, the calendar can change underneath us at any time, and
-/// a stale "starts in 5 min" for a cancelled event is worse than a rewrite.
+/// A plan that differs from the one already applied replaces the whole pending
+/// set rather than being diffed against it: the batch is small, and a stale
+/// "starts in 5 min" for a cancelled event is worse than a rewrite. An
+/// unchanged plan, the usual outcome of the 30-second poll, touches nothing.
 @MainActor
 final class EventNotifier: ObservableObject {
     /// What the system last answered. Published so the settings panel can say
@@ -47,6 +48,10 @@ final class EventNotifier: ObservableObject {
 
     private let scheduler: any NotificationScheduling
     private let isAvailable: Bool
+    /// The plan the pending set currently mirrors. `nil` when unknown: at launch,
+    /// after a wipe, or when part of a plan could not be scheduled.
+    private var appliedPlan: [PlannedNotification]?
+    private var latestSync: Task<Void, Never>?
 
     /// `isAvailable` defaults to "running as a real application bundle", the only
     /// place the system centre can be used.
@@ -61,7 +66,20 @@ final class EventNotifier: ObservableObject {
     func sync(events: [CalendarEvent], preferences: Preferences, now: Date = .now) async {
         guard isAvailable else { return }
 
+        // One at a time, in call order: a sync overtaking another that is still
+        // adding would let it re-add what was just removed.
+        let previous = latestSync
+        let current = Task {
+            await previous?.value
+            await apply(events: events, preferences: preferences, now: now)
+        }
+        latestSync = current
+        await current.value
+    }
+
+    private func apply(events: [CalendarEvent], preferences: Preferences, now: Date) async {
         guard preferences.notifiesBeforeEvents else {
+            appliedPlan = nil
             scheduler.removeAllPending()
             authorizationState = NotificationAuthorization.state(
                 for: await scheduler.authorizationStatus()
@@ -69,7 +87,10 @@ final class EventNotifier: ObservableObject {
             return
         }
 
-        guard await isAuthorized() else { return }
+        guard await isAuthorized() else {
+            appliedPlan = nil
+            return
+        }
 
         let plan = NotificationPlanner.plan(
             events: events,
@@ -77,11 +98,19 @@ final class EventNotifier: ObservableObject {
             now: now
         )
 
+        guard plan != appliedPlan else { return }
+
+        appliedPlan = nil
         scheduler.removeAllPending()
+        var scheduledCount = 0
         for planned in plan {
-            await schedule(planned)
+            let isScheduled = await schedule(planned)
+            scheduledCount += isScheduled ? 1 : 0
         }
-        Log.notifications.debug("Scheduled \(plan.count) notifications")
+        if scheduledCount == plan.count {
+            appliedPlan = plan
+        }
+        Log.notifications.debug("Scheduled \(scheduledCount) of \(plan.count) notifications")
     }
 
     private func isAuthorized() async -> Bool {
@@ -110,7 +139,7 @@ final class EventNotifier: ObservableObject {
         }
     }
 
-    private func schedule(_ planned: PlannedNotification) async {
+    private func schedule(_ planned: PlannedNotification) async -> Bool {
         let content = UNMutableNotificationContent()
         content.title = planned.displayTitle()
         content.body = planned.message()
@@ -129,8 +158,10 @@ final class EventNotifier: ObservableObject {
 
         do {
             try await scheduler.add(request)
+            return true
         } catch {
             Log.notifications.error("Scheduling failed: \(error.localizedDescription, privacy: .public)")
+            return false
         }
     }
 }
