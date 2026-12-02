@@ -9,6 +9,8 @@ NotchBar adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- **An end-of-event warning.** The running event's colour turns orange for its
+  last five minutes and red for the last one.
 - **Join works with more meeting links**: Whereby, Jitsi, FaceTime, Slack
   huddles, Zoom webinars, and invitations whose link Outlook wrapped in a Safe
   Link.
