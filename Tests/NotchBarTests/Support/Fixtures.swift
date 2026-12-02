@@ -69,7 +69,10 @@ final class FakeScheduler: NotificationScheduling, @unchecked Sendable {
     private var status: UNAuthorizationStatus
     private let grantsRequest: Bool
     private let requestFails: Bool
-    private let addFails: Bool
+    private var addFails: Bool
+    private var holdsNextAdd = false
+    private var heldAdd: CheckedContinuation<Void, Never>?
+    private var pending: [UNNotificationRequest] = []
     private var recordedRequests: [UNNotificationRequest] = []
     private var removals = 0
     private var requests = 0
@@ -84,6 +87,31 @@ final class FakeScheduler: NotificationScheduling, @unchecked Sendable {
         self.grantsRequest = grantsRequest
         self.requestFails = requestFails
         self.addFails = addFails
+    }
+
+    /// What the system would still deliver: everything added since the last wipe.
+    var pendingRequests: [UNNotificationRequest] { lock.withLock { pending } }
+    var isHoldingAnAdd: Bool { lock.withLock { heldAdd != nil } }
+
+    /// Suspends the next `add` until `releaseHeldAdd()`, to interleave two syncs.
+    func holdNextAdd() {
+        lock.withLock { holdsNextAdd = true }
+    }
+
+    func releaseHeldAdd() {
+        let held = lock.withLock {
+            defer { heldAdd = nil }
+            return heldAdd
+        }
+        held?.resume()
+    }
+
+    func stopFailingAdds() {
+        lock.withLock { addFails = false }
+    }
+
+    func setStatus(_ newStatus: UNAuthorizationStatus) {
+        lock.withLock { status = newStatus }
     }
 
     var addedRequests: [UNNotificationRequest] { lock.withLock { recordedRequests } }
@@ -101,12 +129,26 @@ final class FakeScheduler: NotificationScheduling, @unchecked Sendable {
     }
 
     func removeAllPending() {
-        lock.withLock { removals += 1 }
+        lock.withLock {
+            removals += 1
+            pending = []
+        }
     }
 
     func add(_ request: UNNotificationRequest) async throws {
-        if addFails { throw FakeError.refused }
-        lock.withLock { recordedRequests.append(request) }
+        if lock.withLock({ addFails }) { throw FakeError.refused }
+        if lock.withLock({ holdsNextAdd }) {
+            await withCheckedContinuation { continuation in
+                lock.withLock {
+                    holdsNextAdd = false
+                    heldAdd = continuation
+                }
+            }
+        }
+        lock.withLock {
+            recordedRequests.append(request)
+            pending.append(request)
+        }
     }
 
     enum FakeError: Error {

@@ -108,8 +108,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// calendar without the manager knowing anything about them.
     private func observeEventsForNotifications() {
         calendarManager.$events
-            .sink { events in
-                Task { @MainActor [weak self] in
+            .sink { [weak self] events in
+                Task { @MainActor in
                     guard let self else { return }
                     await self.notifier.sync(events: events, preferences: self.preferences)
                 }

@@ -53,6 +53,68 @@ final class EventNotifierIntegrationTests: XCTestCase {
         XCTAssertEqual(scheduler.removalCount, 2)
     }
 
+    func test_sync_leavesThePendingSetAlone_whenThePlanIsUnchanged() async {
+        let scheduler = FakeScheduler(status: .authorized)
+        let notifier = EventNotifier(scheduler: scheduler, isAvailable: true)
+        let preferences = Fixtures.preferences(notifies: true)
+        let events = [upcomingEvent()]
+
+        await notifier.sync(events: events, preferences: preferences, now: now)
+        await notifier.sync(events: events, preferences: preferences, now: now.addingTimeInterval(30))
+
+        XCTAssertEqual(scheduler.removalCount, 1)
+        XCTAssertEqual(scheduler.addedRequests.count, 2)
+    }
+
+    func test_sync_retries_afterASchedulingFailure() async {
+        let scheduler = FakeScheduler(status: .authorized, addFails: true)
+        let notifier = EventNotifier(scheduler: scheduler, isAvailable: true)
+        let preferences = Fixtures.preferences(notifies: true)
+        let events = [upcomingEvent()]
+
+        await notifier.sync(events: events, preferences: preferences, now: now)
+        scheduler.stopFailingAdds()
+        await notifier.sync(events: events, preferences: preferences, now: now)
+
+        XCTAssertEqual(scheduler.pendingRequests.count, 2)
+    }
+
+    func test_sync_reschedules_afterNotificationsWereBlocked() async {
+        let scheduler = FakeScheduler(status: .authorized)
+        let notifier = EventNotifier(scheduler: scheduler, isAvailable: true)
+        let preferences = Fixtures.preferences(notifies: true)
+        let events = [upcomingEvent()]
+
+        await notifier.sync(events: events, preferences: preferences, now: now)
+        scheduler.setStatus(.denied)
+        await notifier.sync(events: events, preferences: preferences, now: now)
+        scheduler.setStatus(.authorized)
+        await notifier.sync(events: events, preferences: preferences, now: now)
+
+        XCTAssertEqual(scheduler.removalCount, 2)
+    }
+
+    func test_turningNotificationsOff_duringASync_leavesNothingPending() async {
+        let scheduler = FakeScheduler(status: .authorized)
+        let notifier = EventNotifier(scheduler: scheduler, isAvailable: true)
+        let preferences = Fixtures.preferences(notifies: true)
+        let events = [upcomingEvent()]
+        let referenceDate = now
+
+        scheduler.holdNextAdd()
+        let enabled = Task { await notifier.sync(events: events, preferences: preferences, now: referenceDate) }
+        while !scheduler.isHoldingAnAdd { await Task.yield() }
+
+        preferences.notifiesBeforeEvents = false
+        let disabled = Task { await notifier.sync(events: events, preferences: preferences, now: referenceDate) }
+        for _ in 0..<20 { await Task.yield() }
+        scheduler.releaseHeldAdd()
+        await enabled.value
+        await disabled.value
+
+        XCTAssertTrue(scheduler.pendingRequests.isEmpty)
+    }
+
     func test_sync_asksOnce_whenAuthorizationIsUndetermined() async {
         let scheduler = FakeScheduler(status: .notDetermined, grantsRequest: true)
         let notifier = EventNotifier(scheduler: scheduler, isAvailable: true)
