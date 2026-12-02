@@ -122,7 +122,11 @@ enum SnapshotBuilder {
             remainingLabel: formatDuration(seconds: remainingSeconds),
             statusLabel: Localized.string("In progress", locale: locale),
             secondaryMessage: nil,
-            tint: event.color,
+            tint: EndingWarning.tint(
+                base: event.color,
+                remaining: event.endDate.timeIntervalSince(now),
+                duration: total
+            ),
             state: .inProgress,
             joinURL: event.joinURL,
             remainingSeconds: remainingSeconds
