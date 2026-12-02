@@ -49,4 +49,66 @@ final class MeetingLinkDetectorTests: XCTestCase {
     func test_zoomWithoutJoinPath_returnsNil() {
         XCTAssertNil(MeetingLinkDetector.detect(url: URL(string: "https://zoom.us/pricing")!, location: nil, notes: nil))
     }
+
+    // MARK: - Other providers
+
+    private func detected(_ link: String) -> URL? {
+        MeetingLinkDetector.detect(url: nil, location: nil, notes: "Join: \(link)")
+    }
+
+    func test_zoomWebinar_isDetected() {
+        XCTAssertNotNil(detected("https://us02web.zoom.us/w/1234567890"))
+    }
+
+    func test_wherebyRoom_isDetected_onTheMainDomainAndSubdomains() {
+        XCTAssertNotNil(detected("https://whereby.com/design-room"))
+        XCTAssertNotNil(detected("https://acme.whereby.com/design-room"))
+    }
+
+    func test_jitsiRoom_isDetected() {
+        XCTAssertNotNil(detected("https://meet.jit.si/DesignReview"))
+    }
+
+    func test_faceTimeLink_keepsItsFragment() {
+        let link = "https://facetime.apple.com/join#v=1&p=abc&k=def"
+
+        XCTAssertEqual(detected(link)?.absoluteString, link)
+    }
+
+    func test_slackHuddle_isDetected() {
+        XCTAssertNotNil(detected("https://app.slack.com/huddle/T0123/C0456"))
+    }
+
+    func test_providerPagesThatAreNotMeetings_areIgnored() {
+        for link in [
+            "https://whereby.com/",
+            "https://whereby.com/blog/hybrid-work",
+            "https://meet.jit.si/",
+            "https://facetime.apple.com/",
+            "https://app.slack.com/client/T0123/C0456",
+        ] {
+            XCTAssertNil(detected(link), link)
+        }
+    }
+
+    // MARK: - Outlook Safe Links
+
+    private func safeLink(wrapping target: String) throws -> String {
+        let encoded = try XCTUnwrap(target.addingPercentEncoding(withAllowedCharacters: .alphanumerics))
+        return "https://eur01.safelinks.protection.outlook.com/?url=\(encoded)&data=05%7C02&reserved=0"
+    }
+
+    /// The wrapper is what gets opened: unwrapping it would skip the scan the
+    /// organisation put in front of the link.
+    func test_safeLinkAroundAMeeting_isDetected_andLeftWrapped() throws {
+        let wrapped = try safeLink(wrapping: "https://teams.microsoft.com/l/meetup-join/19%3ameeting_x")
+
+        XCTAssertEqual(detected(wrapped)?.absoluteString, wrapped)
+    }
+
+    func test_safeLinkAroundAnythingElse_isIgnored() throws {
+        XCTAssertNil(detected(try safeLink(wrapping: "https://example.com/agenda")))
+        XCTAssertNil(detected(try safeLink(wrapping: "http://zoom.us/j/111")))
+        XCTAssertNil(detected("https://eur01.safelinks.protection.outlook.com/?data=05"))
+    }
 }

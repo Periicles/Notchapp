@@ -7,6 +7,12 @@ NotchBar adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- **Join works with more meeting links**: Whereby, Jitsi, FaceTime, Slack
+  huddles, Zoom webinars, and invitations whose link Outlook wrapped in a Safe
+  Link.
+
 ### Fixed
 
 - **A tracked calendar could be unticked for good.** Whenever the calendar store
