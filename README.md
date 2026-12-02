@@ -220,7 +220,7 @@ docs: document five-state model in README
 4. One concern per PR — avoid mixing features with refactors
 5. Add an entry under `## [Unreleased]` in [CHANGELOG.md](CHANGELOG.md) when behavior changes
 
-The CI pipeline (lint → build, unit → integration → E2E → coverage, plus a launch smoke test) runs automatically on every PR. A PR cannot be merged with a failing CI.
+The CI pipeline runs automatically on every PR: lint first, then in parallel the release build with its launch smoke test, a build with a newer toolchain, the three test layers and the coverage gate. A PR cannot be merged with a failing CI.
 
 Dependabot (`.github/dependabot.yml`) opens one grouped PR a week to bump the GitHub Actions used by the workflows. The package has no third-party Swift dependencies, so nothing else is tracked.
 

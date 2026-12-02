@@ -8,6 +8,7 @@ final class NotchPanelController: NSObject {
     private let preferences: Preferences
     private let updateChecker: UpdateChecker
     private let notifier: EventNotifier
+    private let onPreferencesChanged: () -> Void
 
     private let panel: NotchPanelWindow
     private let sensorPanel: NotchPanelWindow
@@ -22,9 +23,7 @@ final class NotchPanelController: NSObject {
                 calendarManager: calendarManager,
                 updateChecker: updateChecker,
                 notifier: notifier,
-                onPreferencesChanged: { [weak self] in
-                    self?.handlePreferencesChanged()
-                }
+                onPreferencesChanged: onPreferencesChanged
             )
         )
         controller.sizingOptions = [.preferredContentSize]
@@ -39,13 +38,15 @@ final class NotchPanelController: NSObject {
         progressModel: EventProgressModel,
         preferences: Preferences,
         updateChecker: UpdateChecker,
-        notifier: EventNotifier
+        notifier: EventNotifier,
+        onPreferencesChanged: @escaping () -> Void
     ) {
         self.calendarManager = calendarManager
         self.progressModel = progressModel
         self.preferences = preferences
         self.updateChecker = updateChecker
         self.notifier = notifier
+        self.onPreferencesChanged = onPreferencesChanged
 
         let contentRect = ScreenHelper.panelRect()
         panel = NotchPanelWindow(
@@ -194,14 +195,6 @@ final class NotchPanelController: NSObject {
             height: 32
         )
         settingsPopover.show(relativeTo: anchorRect, of: contentView, preferredEdge: .minY)
-    }
-
-    private func handlePreferencesChanged() {
-        Task { @MainActor in
-            await calendarManager.refreshEvents(using: preferences)
-            progressModel.refreshSnapshot()
-            progressModel.syncIdleRefresh()
-        }
     }
 
     private func show() {

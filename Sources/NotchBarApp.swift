@@ -82,7 +82,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             progressModel: progressModel,
             preferences: preferences,
             updateChecker: updateChecker,
-            notifier: notifier
+            notifier: notifier,
+            onPreferencesChanged: { [weak self] in
+                self?.handlePreferencesChanged()
+            }
         )
         progressModel.bind(to: calendarManager, preferences: preferences)
         observeEventsForNotifications()
@@ -98,8 +101,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             await calendarManager.refreshEvents(using: preferences)
             progressModel.refreshSnapshot()
             progressModel.syncIdleRefresh()
-            // The window may be identical — a toggle change alone still has to
-            // reach the notifier, which the events publisher would not report.
+            // Without calendar access the refresh publishes nothing, and a toggle
+            // change still has to reach the notifier.
             await notifier.sync(events: calendarManager.events, preferences: preferences)
         }
     }
