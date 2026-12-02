@@ -141,37 +141,24 @@ final class CalendarManager: ObservableObject {
             calendars: calendars
         )
 
+        // Timed because this call is synchronous on the main actor.
+        let clock = ContinuousClock()
+        let fetchStart = clock.now
+
         // Declined invitations are dropped here, so neither the panel nor the
         // notifications ever see them.
         let fetched = store.events(matching: predicate)
             .filter { !Attendance.userDeclined($0.attendees ?? []) }
             .sorted { $0.startDate < $1.startDate }
+        let fetchDuration = fetchStart.duration(to: clock.now)
         events = fetched.filter { !$0.isAllDay }.map(Self.makeEvent)
         allDayEvents = fetched.filter(\.isAllDay).map(Self.makeEvent)
         Log.calendar.debug(
             """
             Refresh: \(self.events.count) events, \(self.allDayEvents.count) all-day, \
-            from \(calendars.count)/\(self.availableCalendars.count) calendars
+            from \(calendars.count)/\(self.availableCalendars.count) calendars, \
+            fetched in \(String(describing: fetchDuration), privacy: .public)
             """
-        )
-    }
-
-    /// The look-back has to cover the longest event that can still be running:
-    /// an 8-hour reach missed a workshop or a shift that started this morning
-    /// and left the notch showing the *next* event instead of the current one.
-    nonisolated static func fetchWindow(around now: Date) -> (start: Date, end: Date) {
-        (start: now.addingTimeInterval(-24 * 3600), end: now.addingTimeInterval(7 * 86400))
-    }
-
-    private static func makeEvent(from event: EKEvent) -> CalendarEvent {
-        CalendarEvent(
-            identifier: event.eventIdentifier ?? "",
-            title: event.title ?? "",
-            startDate: event.startDate,
-            endDate: event.endDate,
-            calendarIdentifier: event.calendar.calendarIdentifier,
-            color: Color(nsColor: NSColor(cgColor: event.calendar.cgColor) ?? .controlAccentColor),
-            joinURL: MeetingLinkDetector.detect(url: event.url, location: event.location, notes: event.notes)
         )
     }
 
