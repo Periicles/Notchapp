@@ -14,6 +14,7 @@
 "In progress" = "En cours";
 "Join" = "Rejoindre";
 "Launch at login" = "Ouvrir à la connexion";
+"Allow NotchBar under Login Items to launch it at login." = "Autorisez NotchBar dans les ouvertures à la connexion pour qu’il se lance au démarrage.";
 "Next: %@ — %@" = "Prochain : %@ — %@";
 "Next: %@ in %@" = "Prochain : %@ dans %@";
 "No event today" = "Aucun événement aujourd'hui";

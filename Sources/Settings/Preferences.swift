@@ -103,8 +103,12 @@ final class Preferences: ObservableObject {
         return nonSubscriptionAlphabetical.first
     }
 
-    static func resolveSelection(current: Set<String>, available: [String]) -> Set<String> {
-        current.intersection(available)
+    /// The part of the selection that can drive the panel right now. The stored
+    /// selection is never pruned: a calendar also goes missing while its account
+    /// resyncs, and has to be tracked again when it comes back. An empty list
+    /// means the calendars are not loaded, so it rules nothing out.
+    static func trackedIdentifiers(selected: Set<String>, available: [String]) -> Set<String> {
+        available.isEmpty ? selected : selected.intersection(available)
     }
 
     static func migrateIfNeeded(in defaults: UserDefaults) {

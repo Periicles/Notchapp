@@ -14,6 +14,7 @@
 "In progress" = "In progress";
 "Join" = "Join";
 "Launch at login" = "Launch at login";
+"Allow NotchBar under Login Items to launch it at login." = "Allow NotchBar under Login Items to launch it at login.";
 "Next: %@ — %@" = "Next: %@ — %@";
 "Next: %@ in %@" = "Next: %@ in %@";
 "No event today" = "No event today";

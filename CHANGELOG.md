@@ -7,6 +7,19 @@ NotchBar adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Fixed
+
+- **A tracked calendar could be unticked for good.** Whenever the calendar store
+  changed while a calendar was missing from it — an account resyncing, for
+  instance — the app dropped it from the saved selection. The selection is now
+  kept, and the calendar is tracked again when it returns. While none of the
+  tracked calendars exists, the panel asks to pick one.
+- **A failing "Launch at login" could flip the switch back and forth without
+  end.** The switch now shows what macOS reports, and Settings says so when the
+  login item still awaits approval.
+- **"Today" and "tomorrow" were wrong near midnight around a clock change**,
+  where a day does not last 24 hours.
+
 ## [0.4.1] - 2026-11-12
 
 ### Changed

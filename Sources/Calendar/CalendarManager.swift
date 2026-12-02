@@ -122,8 +122,8 @@ final class CalendarManager: ObservableObject {
         // Re-read the list every time rather than trusting the one loaded at
         // bootstrap: an account still syncing at launch leaves it short, and
         // until this reads it again the app polls events of calendars it cannot
-        // see — silently showing the wrong "next" event. Selection is never
-        // pruned here, so a calendar missing for one cycle stays selected.
+        // see — silently showing the wrong "next" event. The stored selection
+        // is never pruned, so a calendar missing for one cycle stays selected.
         availableCalendars = store.calendars(for: .event)
 
         let calendars = selectedCalendars(using: preferences)
@@ -180,7 +180,10 @@ final class CalendarManager: ObservableObject {
         SnapshotBuilder.computeSnapshot(
             events: events,
             allDayEvents: allDayEvents,
-            selectedCalendarIDs: selectedCalendarIDs,
+            selectedCalendarIDs: Preferences.trackedIdentifiers(
+                selected: selectedCalendarIDs,
+                available: availableCalendars.map(\.calendarIdentifier)
+            ),
             now: now,
             calendar: .current
         )
@@ -206,19 +209,11 @@ final class CalendarManager: ObservableObject {
         Log.calendar.info("Polling stopped: calendar access lost")
     }
 
-    private func handleStoreChanged(using preferences: Preferences) async {
+    func handleStoreChanged(using preferences: Preferences) async {
         // A grant transition here already reloads calendars + events; only do the
         // data-change refresh below when authorization was steady (the common case).
         let reloadedOnGrant = await reevaluateAuthorizationIfNeeded(using: preferences)
         guard authorizationState == .granted, !reloadedOnGrant else { return }
-        availableCalendars = store.calendars(for: .event)
-        let resolved = Preferences.resolveSelection(
-            current: preferences.selectedCalendarIdentifiers,
-            available: availableCalendars.map(\.calendarIdentifier)
-        )
-        if resolved != preferences.selectedCalendarIdentifiers {
-            preferences.selectedCalendarIdentifiers = resolved
-        }
         await refreshEvents(using: preferences)
     }
 

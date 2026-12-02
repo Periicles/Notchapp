@@ -10,7 +10,7 @@ struct SettingsView: View {
     @ObservedObject var notifier: EventNotifier
     let onPreferencesChanged: () -> Void
 
-    @State private var launchAtLoginEnabled = false
+    @StateObject private var launchAtLogin = LaunchAtLogin()
 
     /// Width the scroller occupies, re-read on each render so the "always show
     /// scroll bars" setting is honored without relaunching.
@@ -67,13 +67,14 @@ struct SettingsView: View {
 
             settingRow("Show a progress line under the notch", isOn: $preferences.showsRestingProgressLine)
 
-            settingRow("Launch at login", isOn: $launchAtLoginEnabled)
-                .onChange(of: launchAtLoginEnabled) { _, newValue in
-                    setLaunchAtLogin(newValue)
-                }
+            settingRow("Launch at login", isOn: launchAtLoginBinding)
                 .onAppear {
-                    launchAtLoginEnabled = SMAppService.mainApp.status == .enabled
+                    launchAtLogin.refresh()
                 }
+
+            if launchAtLogin.needsApproval {
+                loginApprovalNote
+            }
 
             updateRow
 
@@ -119,6 +120,25 @@ struct SettingsView: View {
 
             Button {
                 NSWorkspace.shared.open(NotificationAuthorization.systemSettingsURL)
+            } label: {
+                Text("Open System Settings", bundle: Localized.resources)
+            }
+        }
+    }
+
+    private var launchAtLoginBinding: Binding<Bool> {
+        Binding(get: { launchAtLogin.isEnabled }, set: { launchAtLogin.setEnabled($0) })
+    }
+
+    private var loginApprovalNote: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text("Allow NotchBar under Login Items to launch it at login.", bundle: Localized.resources)
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+
+            Button {
+                SMAppService.openSystemSettingsLoginItems()
             } label: {
                 Text("Open System Settings", bundle: Localized.resources)
             }
@@ -207,18 +227,5 @@ struct SettingsView: View {
             .padding(.vertical, 2)
         }
         .buttonStyle(.plain)
-    }
-
-    private func setLaunchAtLogin(_ enabled: Bool) {
-        do {
-            if enabled {
-                try SMAppService.mainApp.register()
-            } else {
-                try SMAppService.mainApp.unregister()
-            }
-        } catch {
-            launchAtLoginEnabled.toggle()
-            Log.preferences.error("Launch-at-login toggle failed: \(error.localizedDescription, privacy: .public)")
-        }
     }
 }
