@@ -141,7 +141,10 @@ final class CalendarManager: ObservableObject {
             calendars: calendars
         )
 
+        // Declined invitations are dropped here, so neither the panel nor the
+        // notifications ever see them.
         let fetched = store.events(matching: predicate)
+            .filter { !Attendance.userDeclined($0.attendees ?? []) }
             .sorted { $0.startDate < $1.startDate }
         events = fetched.filter { !$0.isAllDay }.map(Self.makeEvent)
         allDayEvents = fetched.filter(\.isAllDay).map(Self.makeEvent)
