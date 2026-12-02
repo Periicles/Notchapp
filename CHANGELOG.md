@@ -13,6 +13,11 @@ NotchBar adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   huddles, Zoom webinars, and invitations whose link Outlook wrapped in a Safe
   Link.
 
+### Changed
+
+- **Invitations you declined no longer show.** They drive neither the panel, the
+  countdown nor the notifications. Unanswered and tentative ones are unchanged.
+
 ### Fixed
 
 - **A tracked calendar could be unticked for good.** Whenever the calendar store
