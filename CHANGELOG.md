@@ -7,6 +7,8 @@ NotchBar adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-04
+
 ### Added
 
 - **An end-of-event warning.** The running event's colour turns orange for its
@@ -240,7 +242,8 @@ First public pre-release.
 - Hover-expanded notch panel with live progress on the current calendar event.
 - Calendar selection, launch at login, `.dmg` packaging and a landing page.
 
-[Unreleased]: https://github.com/Periicles/Notchapp/compare/v0.4.1...HEAD
+[Unreleased]: https://github.com/Periicles/Notchapp/compare/v0.5.0...HEAD
+[0.5.0]: https://github.com/Periicles/Notchapp/compare/v0.4.1...v0.5.0
 [0.4.1]: https://github.com/Periicles/Notchapp/compare/v0.4.0...v0.4.1
 [0.4.0]: https://github.com/Periicles/Notchapp/compare/v0.3.3...v0.4.0
 [0.3.3]: https://github.com/Periicles/Notchapp/compare/v0.3.2...v0.3.3
