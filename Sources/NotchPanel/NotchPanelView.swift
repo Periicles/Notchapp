@@ -63,14 +63,24 @@ struct NotchPanelView: View {
                 .allowsHitTesting(isExpanded)
                 .animation(motion.contentAnimation(isExpanded: isExpanded), value: isExpanded)
         }
-        .overlay(alignment: .bottom) {
+        .overlay(alignment: .topLeading) {
+            // In the ear left of the notch, where it covers nothing — the
+            // bottom belongs to the metrics row (see `NotchPanelMetrics`).
             if let joinURL = progressModel.snapshot.joinURL {
                 JoinButton(tint: progressModel.snapshot.tint) {
                     NSWorkspace.shared.open(joinURL)
                 }
-                .padding(.bottom, 16)
+                .frame(
+                    maxWidth: NotchPanelMetrics.joinMaximumWidth(
+                        panelWidth: ScreenHelper.panelWidth,
+                        notchWidth: ScreenHelper.collapsedWidth()
+                    ),
+                    alignment: .leading
+                )
+                .padding(.top, NotchPanelMetrics.joinTopPadding(contentTopInset: ScreenHelper.contentTopInset))
+                .padding(.leading, NotchPanelMetrics.joinLeadingPadding)
                 .opacity(isExpanded ? 1 : 0)
-                .scaleEffect(isExpanded ? 1 : motion.accessoryCollapsedScale, anchor: .bottom)
+                .scaleEffect(isExpanded ? 1 : motion.accessoryCollapsedScale, anchor: .topLeading)
                 .allowsHitTesting(isExpanded)
                 .animation(motion.contentAnimation(isExpanded: isExpanded), value: isExpanded)
             }

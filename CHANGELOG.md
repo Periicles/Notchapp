@@ -7,6 +7,13 @@ NotchBar adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Fixed
+
+- **The panel's Join button no longer covers the next event.** It sat over the
+  middle of the elapsed / remaining row, right where `→ <title> <time>` shows;
+  it now sits in the ear left of the notch, facing the settings button, and
+  shrinks to its icon when a wide notch leaves too little room.
+
 ## [0.5.0] - 2026-12-04
 
 ### Added

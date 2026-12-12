@@ -119,16 +119,28 @@ final class PanelRenderingE2ETests: XCTestCase {
         XCTAssertTrue(image.hasInk(inRows: 0..<image.height))
     }
 
-    func test_openPanel_offersTheJoinButton_whenTheEventHasAMeetingLink() throws {
+    // The button used to sit over the metrics row, and ran right under the next
+    // event's title once that row carried one. It now lives in the ear left of
+    // the notch, above where the content begins.
+    func test_openPanel_offersTheJoinButton_inTheEarLeftOfTheNotch() throws {
         let link = try XCTUnwrap(URL(string: "https://meet.example.com/abc"))
-        let model = makeModel(events: [Fixtures.event(start: -300, duration: 1800, joinURL: link)])
-        model.setHoverVisible(true)
-        defer { model.setHoverVisible(false) }
+        let withLink = makeModel(events: [Fixtures.event(start: -300, duration: 1800, joinURL: link)])
+        let withoutLink = makeModel(events: [Fixtures.event(start: -300, duration: 1800)])
+        withLink.setHoverVisible(true)
+        withoutLink.setHoverVisible(true)
+        defer {
+            withLink.setHoverVisible(false)
+            withoutLink.setHoverVisible(false)
+        }
+        let earColumns = 0..<Int((ScreenHelper.panelWidth - ScreenHelper.collapsedWidth()) / 2)
+        let earRows = 0..<Int(ScreenHelper.contentTopInset)
 
-        let image = try XCTUnwrap(RenderedImage(NotchPanelView(progressModel: model, onSettingsTapped: {}), size: panelSize))
+        let joinable = try XCTUnwrap(RenderedImage(NotchPanelView(progressModel: withLink, onSettingsTapped: {}), size: panelSize))
+        let plain = try XCTUnwrap(RenderedImage(NotchPanelView(progressModel: withoutLink, onSettingsTapped: {}), size: panelSize))
 
-        XCTAssertEqual(model.snapshot.joinURL, link)
-        XCTAssertTrue(image.hasInk(inRows: Int(panelSize.height) - 40..<Int(panelSize.height)))
+        XCTAssertEqual(withLink.snapshot.joinURL, link)
+        XCTAssertTrue(joinable.hasLightPixel(inColumns: earColumns, rows: earRows), "no Join button beside the notch")
+        XCTAssertFalse(plain.hasLightPixel(inColumns: earColumns, rows: earRows), "the ear is not empty without a link")
     }
 
     // MARK: - Closed panel

@@ -22,7 +22,7 @@ Minimalist macOS app that uses the physical notch to show progress on the curren
 
 | State | Trigger | Shown |
 |---|---|---|
-| **In progress** | Event overlaps now | Title (`+N` beside it when other tracked events run at the same time — the one ending first is shown), start–end times, animated progress bar, elapsed / remaining, `→ <title> <time>` for the next tracked event later today, + **Join** button when a meeting link is detected |
+| **In progress** | Event overlaps now | Title (`+N` beside it when other tracked events run at the same time — the one ending first is shown), start–end times, animated progress bar, elapsed / remaining, `→ <title> <time>` for the next tracked event later today, + **Join** button left of the notch when a meeting link is detected |
 | **Break** | A tracked event ended earlier today and the next starts within 2 hours of it | Same layout as *In progress*, in grey: `Break`, progress through the gap, elapsed / remaining, and the next event |
 | **Starting soon** | Next event in ≤ 5 minutes | `Starts in Xm — <title>` + **Join** button when a meeting link is detected |
 | **Upcoming today** | Next event later today | `Next: <title> in Xh Ymin` |

@@ -35,6 +35,37 @@ final class NotchPanelMetricsTests: XCTestCase {
         XCTAssertLessThan(NotchPanelMetrics.orbIconSize, NotchPanelMetrics.orbDiameter)
     }
 
+    // The Join button shares the ears with the orb, never the content: below it
+    // sits the title, whose accents reach the very top of its row.
+    func test_joinButton_endsAboveTheContent_whateverTheNotchHeight() {
+        for notchHeight in [CGFloat(32), 34, 38, 44] {
+            let inset = NotchPanelMetrics.contentTopInset(notchHeight: notchHeight, topBleed: 2)
+            let top = NotchPanelMetrics.joinTopPadding(contentTopInset: inset)
+
+            XCTAssertLessThanOrEqual(top + NotchPanelMetrics.joinButtonHeight, inset, "\(notchHeight)pt")
+            XCTAssertGreaterThan(top, 2, "\(notchHeight)pt: starts above the screen")
+        }
+    }
+
+    func test_joinButton_sitsOnTheOrbsLine_whenTheNotchLeavesRoom() {
+        let inset = NotchPanelMetrics.contentTopInset(notchHeight: 38, topBleed: 2)
+        let joinCentre = NotchPanelMetrics.joinTopPadding(contentTopInset: inset) + NotchPanelMetrics.joinButtonHeight / 2
+        let orbCentre = NotchPanelMetrics.orbTopPadding + NotchPanelMetrics.orbDiameter / 2
+
+        XCTAssertEqual(joinCentre, orbCentre, accuracy: 0.001)
+    }
+
+    func test_joinButton_stopsBeforeTheNotch() {
+        let panelWidth = ScreenHelper.panelWidth
+        for notchWidth in [CGFloat(185), 200, 230] {
+            let trailingEdge = NotchPanelMetrics.joinLeadingPadding
+                + NotchPanelMetrics.joinMaximumWidth(panelWidth: panelWidth, notchWidth: notchWidth)
+            let notchLeadingEdge = (panelWidth - notchWidth) / 2
+
+            XCTAssertEqual(notchLeadingEdge - trailingEdge, NotchPanelMetrics.orbClearanceGap, accuracy: 0.001)
+        }
+    }
+
     // The window starts `topBleed` above the screen, so the notch's lower edge is
     // that much further down the window than the notch height alone says. The
     // resting progress line used to ignore it and sat 2pt inside the notch.
