@@ -10,6 +10,9 @@ struct PlannedNotification: Equatable {
     let kind: Kind
     let title: String
     let fireDate: Date
+    /// The meeting link its Join button opens. Only a start carries one: by the
+    /// time an event is about to end, joining it is no longer the point.
+    var joinURL: URL?
 
     func displayTitle(locale: Locale = .current) -> String {
         title.isEmpty ? Localized.string("Upcoming Meeting", locale: locale) : title
@@ -78,7 +81,8 @@ enum NotificationPlanner {
             identifier: "\(event.identifier).\(occurrence).\(suffix)",
             kind: kind,
             title: event.title,
-            fireDate: fireDate
+            fireDate: fireDate,
+            joinURL: kind == .starting ? event.joinURL : nil
         )
     }
 }

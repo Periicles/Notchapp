@@ -139,11 +139,22 @@ final class EventNotifier: ObservableObject {
         }
     }
 
-    private func schedule(_ planned: PlannedNotification) async -> Bool {
+    /// A start with a meeting link is filed under the category that carries the
+    /// Join button, with the link it opens.
+    static func content(for planned: PlannedNotification, locale: Locale = .current) -> UNMutableNotificationContent {
         let content = UNMutableNotificationContent()
-        content.title = planned.displayTitle()
-        content.body = planned.message()
+        content.title = planned.displayTitle(locale: locale)
+        content.body = planned.message(locale: locale)
         content.sound = .default
+        if let joinURL = planned.joinURL {
+            content.categoryIdentifier = NotificationActions.joinableCategory
+            content.userInfo = NotificationActions.userInfo(joinURL: joinURL)
+        }
+        return content
+    }
+
+    private func schedule(_ planned: PlannedNotification) async -> Bool {
+        let content = Self.content(for: planned)
 
         let components = Calendar.current.dateComponents(
             [.year, .month, .day, .hour, .minute, .second],

@@ -44,6 +44,23 @@ final class NotificationPlannerTests: XCTestCase {
         XCTAssertEqual(planned[0].title, "Organic Chemistry")
     }
 
+    // MARK: - Join link
+
+    func test_plan_carriesTheMeetingLink_onTheStartOnly() {
+        var event = makeEvent(startOffset: 3600, durationSeconds: 3600)
+        event.joinURL = URL(string: "https://zoom.us/j/123")
+
+        let planned = plan([event])
+
+        XCTAssertEqual(planned.map(\.joinURL), [event.joinURL, nil])
+    }
+
+    func test_plan_carriesNoLink_forAnEventWithoutOne() {
+        let planned = plan([makeEvent(startOffset: 3600, durationSeconds: 3600)])
+
+        XCTAssertTrue(planned.allSatisfy { $0.joinURL == nil })
+    }
+
     // MARK: - The past is not schedulable
 
     func test_plan_dropsBoundariesAlreadyPassed() {
