@@ -57,7 +57,7 @@ struct SettingsView: View {
                 .frame(maxHeight: 220)
             }
 
-            settingRow("Show countdown in the menu bar", isOn: $preferences.showsMenuBarCountdown)
+            countdownRows
 
             settingRow("Notify me 5 minutes before an event starts or ends", isOn: $preferences.notifiesBeforeEvents)
 
@@ -101,11 +101,27 @@ struct SettingsView: View {
         .onChange(of: preferences.showsMenuBarCountdown) { _, _ in
             onPreferencesChanged()
         }
+        .onChange(of: preferences.showsCountdownToNextEvent) { _, _ in
+            onPreferencesChanged()
+        }
         .onChange(of: preferences.notifiesBeforeEvents) { _, _ in
             onPreferencesChanged()
         }
         .onChange(of: preferences.showsRestingProgressLine) { _, _ in
             onPreferencesChanged()
+        }
+    }
+
+    @ViewBuilder
+    private var countdownRows: some View {
+        settingRow("Show countdown in the menu bar", isOn: $preferences.showsMenuBarCountdown)
+
+        if preferences.showsMenuBarCountdown {
+            settingRow(
+                "Also count down to the next event",
+                isOn: $preferences.showsCountdownToNextEvent,
+                isSubordinate: true
+            )
         }
     }
 
@@ -145,14 +161,24 @@ struct SettingsView: View {
         }
     }
 
+    /// How far a row that only matters while the one above is on sits in.
+    private static let subordinateIndent: CGFloat = 12
+
     /// One settings line: label flush left, control flush right. A plain
     /// `Toggle` sizes itself to its label, so rows with different label lengths
-    /// end up with their switches at different x positions.
-    private func settingRow(_ title: LocalizedStringKey, isOn: Binding<Bool>) -> some View {
+    /// end up with their switches at different x positions. A subordinate row
+    /// is indented and greyed, and only shown while the row above is on.
+    private func settingRow(
+        _ title: LocalizedStringKey,
+        isOn: Binding<Bool>,
+        isSubordinate: Bool = false
+    ) -> some View {
         HStack(spacing: 8) {
             Text(title, bundle: Localized.resources)
+                .foregroundStyle(isSubordinate ? Color.secondary : Color.primary)
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.leading, isSubordinate ? Self.subordinateIndent : 0)
 
             Toggle("", isOn: isOn)
                 .toggleStyle(.switch)

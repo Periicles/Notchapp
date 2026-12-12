@@ -247,6 +247,8 @@ final class SnapshotComputationTests: XCTestCase {
 
         XCTAssertEqual(snapshot.state, .startingSoon)
         XCTAssertEqual(snapshot.secondaryMessage, "Starts in 3m — Standup")
+        XCTAssertEqual(snapshot.secondsUntilStart, 180)
+        XCTAssertNil(snapshot.remainingSeconds)
     }
 
     func test_startingSoon_atExactFiveMinuteBoundary() {
@@ -276,6 +278,7 @@ final class SnapshotComputationTests: XCTestCase {
 
         XCTAssertEqual(snapshot.state, .upcomingToday)
         XCTAssertEqual(snapshot.secondaryMessage, "Next: Algo in 2h 14min")
+        XCTAssertEqual(snapshot.secondsUntilStart, 2 * 3600 + 14 * 60)
     }
 
     func test_upcomingToday_minutesOnly_whenUnderOneHour() {
@@ -907,5 +910,32 @@ final class SnapshotComputationTests: XCTestCase {
         let reference = Date(timeIntervalSinceReferenceDate: 800_000_000)
         let startOfDay = calendar.startOfDay(for: reference)
         return calendar.date(byAdding: DateComponents(hour: 12), to: startOfDay)!
+    }
+
+    // MARK: - Wait before the next event
+
+    func test_secondsUntilStart_isNil_whileSomethingRunsOrTheNextEventIsNotToday() {
+        let now = fixedNoon()
+        let running = makeEvent(title: "Now", startOffset: -600, durationSeconds: 1800, relativeTo: now)
+        let earlier = makeEvent(title: "Earlier", startOffset: -1800, durationSeconds: 1200, relativeTo: now)
+        let next = makeEvent(title: "Next", startOffset: 1800, durationSeconds: 1800, relativeTo: now)
+        let tomorrow = makeEvent(title: "Tomorrow", startOffset: 86_400, durationSeconds: 3600, relativeTo: now)
+
+        for (events, state) in [
+            ([running, next], EventProgressSnapshot.State.inProgress),
+            ([earlier, next], .onBreak),
+            ([tomorrow], .upcomingLater),
+        ] {
+            let snapshot = SnapshotBuilder.computeSnapshot(
+                events: events,
+                selectedCalendarIDs: [calendarID],
+                now: now,
+                calendar: calendar,
+                locale: english
+            )
+
+            XCTAssertEqual(snapshot.state, state)
+            XCTAssertNil(snapshot.secondsUntilStart, "\(state)")
+        }
     }
 }

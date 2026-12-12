@@ -28,6 +28,9 @@ struct EventProgressSnapshot: Equatable {
     /// need their own presentation (the menu-bar countdown) build from. `nil`
     /// whenever no event is in progress.
     var remainingSeconds: Int?
+    /// Raw seconds before the next tracked event starts, when it starts today
+    /// and nothing — no event, no break — is running before it.
+    var secondsUntilStart: Int?
     /// Other tracked events running at the same time as the one shown.
     var concurrentEventCount = 0
     /// The tracked event after the current one or the break, when it starts
@@ -121,7 +124,11 @@ final class EventProgressModel: ObservableObject {
     }
 
     var menuBarText: String? {
-        MenuBarLabel.text(for: snapshot, enabled: preferences?.showsMenuBarCountdown ?? false)
+        MenuBarLabel.text(
+            for: snapshot,
+            enabled: preferences?.showsMenuBarCountdown ?? false,
+            includesNextEvent: preferences?.showsCountdownToNextEvent ?? false
+        )
     }
 
     deinit {

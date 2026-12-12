@@ -41,3 +41,7 @@
 "Upcoming" = "Upcoming";
 "Version %@ available" = "Version %@ available";
 "tomorrow %@" = "tomorrow %@";
+"Also count down to the next event" = "Also count down to the next event";
+"in %@" = "in %@";
+"now" = "now";
+"Next event" = "Next event";

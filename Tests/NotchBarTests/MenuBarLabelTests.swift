@@ -117,4 +117,89 @@ final class MenuBarLabelTests: XCTestCase {
         let value = MenuBarLabel.text(remainingSeconds: 23 * 60, locale: Locale(identifier: "fr"))
         XCTAssertEqual(value, "23 min")
     }
+
+    // MARK: - Waiting for the next event
+
+    private func snapshot(nextEventIn seconds: TimeInterval, after previousEnd: TimeInterval? = nil) -> EventProgressSnapshot {
+        let now = Date(timeIntervalSinceReferenceDate: 800_000_000)
+        var events = [
+            CalendarEvent(identifier: "next", title: "Next", startDate: now.addingTimeInterval(seconds),
+                          endDate: now.addingTimeInterval(seconds + 1800), calendarIdentifier: "c", color: .blue),
+        ]
+        if let previousEnd {
+            events.append(CalendarEvent(identifier: "prev", title: "Prev", startDate: now.addingTimeInterval(previousEnd - 1800),
+                                        endDate: now.addingTimeInterval(previousEnd), calendarIdentifier: "c", color: .blue))
+        }
+        return SnapshotBuilder.computeSnapshot(
+            events: events,
+            selectedCalendarIDs: ["c"],
+            now: now,
+            calendar: utcCalendar,
+            locale: english
+        )
+    }
+
+    func test_textForSnapshot_countsDownToTheNextEventLaterToday() {
+        let later = snapshot(nextEventIn: 2 * 3600 + 5 * 60)
+        let soon = snapshot(nextEventIn: 3 * 60)
+
+        XCTAssertEqual(later.state, .upcomingToday)
+        XCTAssertEqual(MenuBarLabel.text(for: later, enabled: true, includesNextEvent: true, locale: english), "in 2h05")
+        XCTAssertEqual(soon.state, .startingSoon)
+        XCTAssertEqual(MenuBarLabel.text(for: soon, enabled: true, includesNextEvent: true, locale: english), "in 3 min")
+    }
+
+    // The panel rounds its own wait down: rounding this one up had the menu bar
+    // read "in 19 min" over a panel saying "in 18min".
+    func test_textForSnapshot_roundsTheWaitDown_likeThePanel() {
+        let later = snapshot(nextEventIn: 18 * 60 + 40)
+        let soon = snapshot(nextEventIn: 4 * 60 + 30)
+
+        XCTAssertEqual(later.secondaryMessage, "Next: Next in 18min")
+        XCTAssertEqual(MenuBarLabel.text(for: later, enabled: true, includesNextEvent: true, locale: english), "in 18 min")
+        XCTAssertEqual(soon.secondaryMessage, "Starts in 4m — Next")
+        XCTAssertEqual(MenuBarLabel.text(for: soon, enabled: true, includesNextEvent: true, locale: english), "in 4 min")
+    }
+
+    func test_textForSnapshot_readsNow_inTheLastMinuteBeforeTheStart() {
+        let imminent = snapshot(nextEventIn: 40)
+
+        XCTAssertEqual(imminent.secondaryMessage, "Starts now — Next")
+        XCTAssertEqual(MenuBarLabel.text(for: imminent, enabled: true, includesNextEvent: true, locale: english), "now")
+        XCTAssertEqual(
+            MenuBarLabel.text(for: imminent, enabled: true, includesNextEvent: true, locale: Locale(identifier: "fr")),
+            "maintenant"
+        )
+    }
+
+    func test_textForSnapshot_waitsForNothing_unlessAsked() {
+        let later = snapshot(nextEventIn: 20 * 60)
+
+        XCTAssertNil(MenuBarLabel.text(for: later, enabled: true, includesNextEvent: false, locale: english))
+        XCTAssertNil(MenuBarLabel.text(for: later, enabled: false, includesNextEvent: true, locale: english))
+    }
+
+    func test_textForSnapshot_keepsCountingTheBreak_ratherThanTheWait() {
+        let onBreak = snapshot(nextEventIn: 12 * 60, after: -600)
+
+        XCTAssertEqual(onBreak.state, .onBreak)
+        XCTAssertEqual(MenuBarLabel.text(for: onBreak, enabled: true, includesNextEvent: true, locale: english), "12 min")
+    }
+
+    func test_textForSnapshot_doesNotCountDownToTomorrow() {
+        // 06:13 UTC: twenty hours on is tomorrow.
+        let tomorrow = snapshot(nextEventIn: 20 * 3600)
+
+        XCTAssertEqual(tomorrow.state, .upcomingLater)
+        XCTAssertNil(MenuBarLabel.text(for: tomorrow, enabled: true, includesNextEvent: true, locale: english))
+    }
+
+    func test_textForSnapshot_readsTheWaitInFrench() {
+        let later = snapshot(nextEventIn: 3600 + 5 * 60)
+
+        XCTAssertEqual(
+            MenuBarLabel.text(for: later, enabled: true, includesNextEvent: true, locale: Locale(identifier: "fr")),
+            "dans 1 h 05"
+        )
+    }
 }
