@@ -45,3 +45,7 @@
 "in %@" = "in %@";
 "now" = "now";
 "Next event" = "Next event";
+"+%lld more" = "+%lld more";
+"All day" = "All day";
+"Nothing left today" = "Nothing left today";
+"Today" = "Today";

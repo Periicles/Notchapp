@@ -45,3 +45,7 @@
 "in %@" = "dans %@";
 "now" = "maintenant";
 "Next event" = "Prochain événement";
+"+%lld more" = "+%lld autres";
+"All day" = "Toute la journée";
+"Nothing left today" = "Plus rien aujourd'hui";
+"Today" = "Aujourd'hui";

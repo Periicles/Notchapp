@@ -18,6 +18,9 @@ NotchBar adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   rounded down like the panel's so the two always agree, and `now` in its last
   minute. Turn off "Also count down to the next event" to keep the icon alone
   between events.
+- **Today's agenda in the menu-bar window**, above the settings: the rest of
+  the day across the tracked calendars, with a Join button on every event that
+  has a meeting link — no need to hover the notch to join.
 
 ### Fixed
 

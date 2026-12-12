@@ -238,7 +238,7 @@ enum SnapshotBuilder {
 
     /// Counted in calendar days: around a clock change a day lasts 23 or 25
     /// hours, and adding 86 400 s lands on the wrong one.
-    private static func startOfDay(daysAfter days: Int, _ date: Date, calendar: Calendar) -> Date {
+    static func startOfDay(daysAfter days: Int, _ date: Date, calendar: Calendar) -> Date {
         let today = calendar.startOfDay(for: date)
         guard let shifted = calendar.date(byAdding: .day, value: days, to: today) else { return today }
         return calendar.startOfDay(for: shifted)
@@ -252,7 +252,7 @@ enum SnapshotBuilder {
         return String(format: "%02d:%02d:%02d", hours, minutes, seconds)
     }
 
-    private static func formattedTime(_ date: Date, calendar: Calendar, locale: Locale) -> String {
+    static func formattedTime(_ date: Date, calendar: Calendar, locale: Locale) -> String {
         date.formatted(
             Date.FormatStyle(
                 date: .omitted,
