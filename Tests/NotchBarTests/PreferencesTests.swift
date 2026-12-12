@@ -272,4 +272,29 @@ final class PreferencesTests: XCTestCase {
         XCTAssertEqual(defaults.object(forKey: "showsTodayAgenda") as? Bool, true)
         XCTAssertTrue(Preferences(defaults: defaults).showsTodayAgenda)
     }
+
+    // MARK: - notificationLeadMinutes
+
+    func test_notificationLeadMinutes_defaultsToFive_whenNeverSet() {
+        XCTAssertEqual(Preferences(defaults: defaults).notificationLeadMinutes, 5)
+    }
+
+    func test_notificationLeadMinutes_roundTripsThroughDefaults() {
+        let prefs = Preferences(defaults: defaults)
+
+        prefs.notificationLeadMinutes = 15
+
+        XCTAssertEqual(defaults.object(forKey: "notificationLeadMinutes") as? Int, 15)
+        XCTAssertEqual(Preferences(defaults: defaults).notificationLeadMinutes, 15)
+    }
+
+    func test_notificationLeadMinutes_fallsBackToTheDefault_forAValueNotOffered() {
+        defaults.set(7, forKey: "notificationLeadMinutes")
+
+        XCTAssertEqual(Preferences(defaults: defaults).notificationLeadMinutes, 5)
+    }
+
+    func test_notificationLeadMinutes_defaultIsOneOfTheOptions() {
+        XCTAssertTrue(NotificationPlanner.leadTimeOptions.contains(NotificationPlanner.defaultLeadMinutes))
+    }
 }

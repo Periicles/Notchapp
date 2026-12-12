@@ -61,11 +61,7 @@ struct SettingsView: View {
 
             settingRow("Show today's agenda", isOn: $preferences.showsTodayAgenda)
 
-            settingRow("Notify me 5 minutes before an event starts or ends", isOn: $preferences.notifiesBeforeEvents)
-
-            if preferences.notifiesBeforeEvents, notifier.authorizationState == .blocked {
-                blockedNotificationsNote
-            }
+            notificationRows
 
             settingRow("Show a progress line under the notch", isOn: $preferences.showsRestingProgressLine)
 
@@ -109,6 +105,9 @@ struct SettingsView: View {
         .onChange(of: preferences.notifiesBeforeEvents) { _, _ in
             onPreferencesChanged()
         }
+        .onChange(of: preferences.notificationLeadMinutes) { _, _ in
+            onPreferencesChanged()
+        }
         .onChange(of: preferences.showsRestingProgressLine) { _, _ in
             onPreferencesChanged()
         }
@@ -127,6 +126,39 @@ struct SettingsView: View {
             isSubordinate: true,
             isEnabled: preferences.showsMenuBarCountdown
         )
+    }
+
+    /// The toggle, then what only matters once it is on: how early, and why
+    /// nothing arrives when the system refuses.
+    @ViewBuilder
+    private var notificationRows: some View {
+        settingRow("Notify me before an event starts or ends", isOn: $preferences.notifiesBeforeEvents)
+
+        if preferences.notifiesBeforeEvents {
+            leadTimeRow
+
+            if notifier.authorizationState == .blocked {
+                blockedNotificationsNote
+            }
+        }
+    }
+
+    private var leadTimeRow: some View {
+        HStack(spacing: 8) {
+            Text("How long before", bundle: Localized.resources)
+                .foregroundStyle(.secondary)
+                .frame(maxWidth: .infinity, alignment: .leading)
+
+            Picker("", selection: $preferences.notificationLeadMinutes) {
+                ForEach(NotificationPlanner.leadTimeOptions, id: \.self) { minutes in
+                    Text("\(minutes) min", bundle: Localized.resources)
+                        .tag(minutes)
+                }
+            }
+            .pickerStyle(.menu)
+            .labelsHidden()
+            .fixedSize()
+        }
     }
 
     /// macOS only ever asks once. After a refusal the toggle above promises

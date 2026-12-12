@@ -22,6 +22,8 @@ NotchBar adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   the day across the tracked calendars, with a Join button on every event that
   has a meeting link — no need to hover the notch to join. Off by default: turn
   on "Show today's agenda" in Settings.
+- **Choose how early notifications arrive**: 1, 5, 10 or 15 minutes before an
+  event starts or ends, in Settings. Five minutes is still the default.
 
 ### Fixed
 

@@ -11,6 +11,7 @@ final class Preferences: ObservableObject {
         static let notifiesBeforeEvents = "notifiesBeforeEvents"
         static let showsRestingProgressLine = "showsRestingProgressLine"
         static let showsTodayAgenda = "showsTodayAgenda"
+        static let notificationLeadMinutes = "notificationLeadMinutes"
         static let legacySingleIdentifier = "selectedCalendarIdentifier"
         static let legacySelectedCalendarIDs = "selectedCalendarIDs"
         static let legacyShowsNoMeetingState = "showsNoMeetingState"
@@ -51,6 +52,15 @@ final class Preferences: ObservableObject {
         }
     }
 
+    /// How long before a start or an end the notifications fire. Only the values
+    /// of `NotificationPlanner.leadTimeOptions` are offered.
+    @Published var notificationLeadMinutes: Int {
+        didSet {
+            defaults.set(notificationLeadMinutes, forKey: Keys.notificationLeadMinutes)
+            Log.preferences.debug("Notification lead time \(self.notificationLeadMinutes) min")
+        }
+    }
+
     /// Off by default: it is the only thing NotchBar draws at rest, and what it
     /// costs — sliding with the desktop during an interactive Space switch — is
     /// for the user to accept, not for the app to assume.
@@ -86,6 +96,7 @@ final class Preferences: ObservableObject {
         self.showsMenuBarCountdown = Self.bool(in: defaults, forKey: Keys.showsMenuBarCountdown, default: true)
         self.showsCountdownToNextEvent = Self.bool(in: defaults, forKey: Keys.showsCountdownToNextEvent, default: true)
         self.notifiesBeforeEvents = Self.bool(in: defaults, forKey: Keys.notifiesBeforeEvents, default: false)
+        self.notificationLeadMinutes = Self.leadMinutes(in: defaults)
         self.showsRestingProgressLine = Self.bool(in: defaults, forKey: Keys.showsRestingProgressLine, default: false)
         self.showsTodayAgenda = Self.bool(in: defaults, forKey: Keys.showsTodayAgenda, default: false)
     }
@@ -94,6 +105,16 @@ final class Preferences: ObservableObject {
     /// "never set", which matters for any toggle that defaults to on.
     static func bool(in defaults: UserDefaults, forKey key: String, default defaultValue: Bool) -> Bool {
         guard let stored = defaults.object(forKey: key) as? Bool else { return defaultValue }
+        return stored
+    }
+
+    /// A stored value Settings no longer offers (a hand edit, a future build
+    /// that offered more) falls back to the default rather than being honoured.
+    static func leadMinutes(in defaults: UserDefaults) -> Int {
+        guard let stored = defaults.object(forKey: Keys.notificationLeadMinutes) as? Int,
+              NotificationPlanner.leadTimeOptions.contains(stored) else {
+            return NotificationPlanner.defaultLeadMinutes
+        }
         return stored
     }
 
