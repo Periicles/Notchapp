@@ -85,6 +85,15 @@ final class SettingsRenderingE2ETests: XCTestCase {
         XCTAssertEqual(heights[0], heights[1])
     }
 
+    // The lead-time row used to show only while notifications were on, so every
+    // toggle resized the menu-bar window, whose corners went square meanwhile.
+    func test_settings_keepTheirHeight_whetherNotificationsAreOnOrOff() throws {
+        let off = try render(notifies: false)
+        let on = try render(notifies: true)
+
+        XCTAssertEqual(try XCTUnwrap(off.lastInkRow), try XCTUnwrap(on.lastInkRow))
+    }
+
     func test_settings_pointToSystemSettings_whenNotificationsAreBlocked() async throws {
         let scheduler = FakeScheduler(status: .denied)
         let notifier = EventNotifier(scheduler: scheduler, isAvailable: true)

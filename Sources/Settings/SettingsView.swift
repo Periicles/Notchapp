@@ -128,25 +128,28 @@ struct SettingsView: View {
         )
     }
 
-    /// The toggle, then what only matters once it is on: how early, and why
-    /// nothing arrives when the system refuses.
+    /// The toggle, then how early, then why nothing arrives when the system
+    /// refuses. How early stays in place, greyed out, while notifications are
+    /// off: a row that came and went resized the menu-bar window on every
+    /// toggle, and its corners went square while it did.
     @ViewBuilder
     private var notificationRows: some View {
         settingRow("Notify me before an event starts or ends", isOn: $preferences.notifiesBeforeEvents)
 
-        if preferences.notifiesBeforeEvents {
-            leadTimeRow
+        leadTimeRow
+            .disabled(!preferences.notifiesBeforeEvents)
 
-            if notifier.authorizationState == .blocked {
-                blockedNotificationsNote
-            }
+        if preferences.notifiesBeforeEvents, notifier.authorizationState == .blocked {
+            blockedNotificationsNote
         }
     }
 
     private var leadTimeRow: some View {
-        HStack(spacing: 8) {
+        let labelStyle: HierarchicalShapeStyle = preferences.notifiesBeforeEvents ? .secondary : .tertiary
+
+        return HStack(spacing: 8) {
             Text("How long before", bundle: Localized.resources)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(labelStyle)
                 .frame(maxWidth: .infinity, alignment: .leading)
 
             Picker("", selection: $preferences.notificationLeadMinutes) {
