@@ -112,17 +112,19 @@ struct SettingsView: View {
         }
     }
 
+    /// The countdown, then whether it also waits for the next event. The second
+    /// row stays in place, disabled, while the countdown is off: a row that came
+    /// and went resized the menu-bar window, whose corners went square meanwhile.
     @ViewBuilder
     private var countdownRows: some View {
         settingRow("Show countdown in the menu bar", isOn: $preferences.showsMenuBarCountdown)
 
-        if preferences.showsMenuBarCountdown {
-            settingRow(
-                "Also count down to the next event",
-                isOn: $preferences.showsCountdownToNextEvent,
-                isSubordinate: true
-            )
-        }
+        settingRow(
+            "Also count down to the next event",
+            isOn: $preferences.showsCountdownToNextEvent,
+            isSubordinate: true,
+            isEnabled: preferences.showsMenuBarCountdown
+        )
     }
 
     /// macOS only ever asks once. After a refusal the toggle above promises
@@ -167,15 +169,16 @@ struct SettingsView: View {
     /// One settings line: label flush left, control flush right. A plain
     /// `Toggle` sizes itself to its label, so rows with different label lengths
     /// end up with their switches at different x positions. A subordinate row
-    /// is indented and greyed, and only shown while the row above is on.
+    /// is indented and greyed; a disabled one is greyed further.
     private func settingRow(
         _ title: LocalizedStringKey,
         isOn: Binding<Bool>,
-        isSubordinate: Bool = false
+        isSubordinate: Bool = false,
+        isEnabled: Bool = true
     ) -> some View {
         HStack(spacing: 8) {
             Text(title, bundle: Localized.resources)
-                .foregroundStyle(isSubordinate ? Color.secondary : Color.primary)
+                .foregroundStyle(Self.labelStyle(isSubordinate: isSubordinate, isEnabled: isEnabled))
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.leading, isSubordinate ? Self.subordinateIndent : 0)
@@ -184,6 +187,12 @@ struct SettingsView: View {
                 .toggleStyle(.switch)
                 .labelsHidden()
         }
+        .disabled(!isEnabled)
+    }
+
+    private static func labelStyle(isSubordinate: Bool, isEnabled: Bool) -> HierarchicalShapeStyle {
+        guard isEnabled else { return .tertiary }
+        return isSubordinate ? .secondary : .primary
     }
 
     /// The status goes under the button rather than beside it: side by side,
