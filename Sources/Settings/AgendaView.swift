@@ -3,8 +3,9 @@ import SwiftUI
 
 /// The top of the menu-bar window: what is left of today, with a Join button on
 /// every event that has a meeting link — the way to see the day and to join a
-/// meeting without hovering the notch. Shown only once there are calendars to
-/// read; until then the settings below say what is missing.
+/// meeting without hovering the notch. Off until turned on in the settings
+/// below, and shown only once there are calendars to read; until then the
+/// settings say what is missing.
 struct AgendaView: View {
     @ObservedObject var calendarManager: CalendarManager
     @ObservedObject var preferences: Preferences
@@ -17,7 +18,9 @@ struct AgendaView: View {
     }
 
     var body: some View {
-        if calendarManager.authorizationState == .granted, !trackedIdentifiers.isEmpty {
+        if preferences.showsTodayAgenda,
+           calendarManager.authorizationState == .granted,
+           !trackedIdentifiers.isEmpty {
             VStack(alignment: .leading, spacing: 12) {
                 // Redrawn on its own while the window is open, so an event that
                 // ends leaves the list without waiting for the next poll.

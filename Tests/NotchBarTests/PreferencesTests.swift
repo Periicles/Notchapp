@@ -257,4 +257,19 @@ final class PreferencesTests: XCTestCase {
         XCTAssertEqual(defaults.object(forKey: "showsCountdownToNextEvent") as? Bool, false)
         XCTAssertFalse(Preferences(defaults: defaults).showsCountdownToNextEvent)
     }
+
+    // MARK: - showsTodayAgenda
+
+    func test_showsTodayAgenda_defaultsToOff_whenNeverSet() {
+        XCTAssertFalse(Preferences(defaults: defaults).showsTodayAgenda)
+    }
+
+    func test_showsTodayAgenda_roundTripsThroughDefaults() {
+        let prefs = Preferences(defaults: defaults)
+
+        prefs.showsTodayAgenda = true
+
+        XCTAssertEqual(defaults.object(forKey: "showsTodayAgenda") as? Bool, true)
+        XCTAssertTrue(Preferences(defaults: defaults).showsTodayAgenda)
+    }
 }

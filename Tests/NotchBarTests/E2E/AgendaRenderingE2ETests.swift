@@ -10,10 +10,12 @@ final class AgendaRenderingE2ETests: XCTestCase {
     private func render(
         state: CalendarManager.AuthorizationState = .granted,
         selected: Set<String> = [Fixtures.calendarID],
+        isOn: Bool = true,
         events: [CalendarEvent]
     ) throws -> RenderedImage {
         let manager = Fixtures.calendarManager(state: state, events: events)
         let preferences = Fixtures.preferences(selected: selected)
+        preferences.showsTodayAgenda = isOn
         owned.append(contentsOf: [manager, preferences] as [AnyObject])
 
         // On a clear backdrop: with nothing to show the view itself is empty,
@@ -50,6 +52,13 @@ final class AgendaRenderingE2ETests: XCTestCase {
 
             XCTAssertFalse(image.hasInk(inRows: 0..<image.height), "\(state)")
         }
+    }
+
+    // Off by default: a full day makes the menu-bar window much taller.
+    func test_agenda_drawsNothing_untilTurnedOn() throws {
+        let image = try render(isOn: false, events: today)
+
+        XCTAssertFalse(image.hasInk(inRows: 0..<image.height))
     }
 
     func test_agenda_drawsNothing_withoutATrackedCalendar() throws {

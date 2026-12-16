@@ -20,7 +20,8 @@ NotchBar adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   between events.
 - **Today's agenda in the menu-bar window**, above the settings: the rest of
   the day across the tracked calendars, with a Join button on every event that
-  has a meeting link — no need to hover the notch to join.
+  has a meeting link — no need to hover the notch to join. Off by default: turn
+  on "Show today's agenda" in Settings.
 
 ### Fixed
 
