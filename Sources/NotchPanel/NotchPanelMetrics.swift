@@ -35,6 +35,34 @@ enum NotchPanelMetrics {
         (contentHorizontalPadding + contentTrailingClearance) - (orbTrailingPadding + orbDiameter)
     }
 
+    // MARK: - Join button in the leading ear
+    //
+    // The button used to sit at the bottom centre, over the metrics row — which
+    // was free until that row's middle started carrying the next event, then ran
+    // right under it. The ear left of the notch holds nothing: the button lives
+    // there, mirroring the orb in the other one.
+
+    /// Height of the Join button, a little under the orb's so that it stays
+    /// above the content on the shortest notch.
+    static let joinButtonHeight: CGFloat = 24
+
+    /// Leading inset of the Join button, mirroring the orb's trailing one.
+    static let joinLeadingPadding: CGFloat = orbTrailingPadding
+
+    /// Top inset of the Join button: centred on the orb's line, unless that
+    /// would dip into the content — the title's accents reach its very top — in
+    /// which case it ends right where the content begins.
+    static func joinTopPadding(contentTopInset: CGFloat) -> CGFloat {
+        let onOrbLine = orbTopPadding + (orbDiameter - joinButtonHeight) / 2
+        return min(onOrbLine, contentTopInset - joinButtonHeight)
+    }
+
+    /// Widest the Join button may grow before it reaches the notch, which sits
+    /// in the middle of a panel `panelWidth` wide.
+    static func joinMaximumWidth(panelWidth: CGFloat, notchWidth: CGFloat) -> CGFloat {
+        (panelWidth - notchWidth) / 2 - joinLeadingPadding - orbClearanceGap
+    }
+
     // MARK: - Vertical layout around the physical notch
     //
     // The panel window starts `topBleed` above the screen, and the notch is a

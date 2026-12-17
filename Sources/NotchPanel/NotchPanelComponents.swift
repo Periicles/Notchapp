@@ -193,18 +193,34 @@ struct JoinButton: View {
 
     var body: some View {
         Button(action: action) {
-            HStack(spacing: 6) {
-                Image(systemName: "video.fill")
-                    .font(.system(size: 12, weight: .bold))
-                Text("Join", bundle: Localized.resources)
-                    .font(.system(size: 13, weight: .semibold, design: .rounded))
+            // The word when the ear beside the notch has room for it, the icon
+            // alone when a wider notch leaves too little.
+            ViewThatFits(in: .horizontal) {
+                label(showsTitle: true)
+                label(showsTitle: false)
             }
-            .foregroundStyle(.white)
-            .padding(.horizontal, 14)
-            .padding(.vertical, 7)
-            .background(Capsule().fill(tint.opacity(0.35)))
-            .overlay(Capsule().strokeBorder(tint.opacity(0.55), lineWidth: 1))
         }
         .buttonStyle(.plain)
+        .accessibilityLabel(Text("Join", bundle: Localized.resources))
+    }
+
+    private func label(showsTitle: Bool) -> some View {
+        HStack(spacing: 5) {
+            Image(systemName: "video.fill")
+                .font(.system(size: 11, weight: .bold))
+            if showsTitle {
+                Text("Join", bundle: Localized.resources)
+                    .font(.system(size: 12, weight: .semibold, design: .rounded))
+                    .lineLimit(1)
+            }
+        }
+        .foregroundStyle(.white)
+        .padding(.horizontal, showsTitle ? 11 : 0)
+        .frame(
+            width: showsTitle ? nil : NotchPanelMetrics.joinButtonHeight,
+            height: NotchPanelMetrics.joinButtonHeight
+        )
+        .background(Capsule().fill(tint.opacity(0.35)))
+        .overlay(Capsule().strokeBorder(tint.opacity(0.55), lineWidth: 1))
     }
 }

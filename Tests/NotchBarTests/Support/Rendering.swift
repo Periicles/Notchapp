@@ -65,6 +65,18 @@ struct RenderedImage {
         return false
     }
 
+    /// Whether a bright pixel — text or an icon rather than the panel's
+    /// near-black surface — lies in the box `columns` × `rows` (top-left = 0).
+    func hasLightPixel(inColumns columns: Range<Int>, rows: Range<Int>, threshold: UInt8 = 128) -> Bool {
+        for y in rows.clamped(to: 0..<height) {
+            for x in columns.clamped(to: 0..<width) {
+                let pixel = color(x: x, y: y)
+                if min(pixel.red, pixel.green, pixel.blue) > threshold { return true }
+            }
+        }
+        return false
+    }
+
     var isBlank: Bool {
         !hasInk(inRows: 0..<height, threshold: 0)
     }
