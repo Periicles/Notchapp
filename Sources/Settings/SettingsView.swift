@@ -61,11 +61,7 @@ struct SettingsView: View {
 
             settingRow("Show today's agenda", isOn: $preferences.showsTodayAgenda)
 
-            settingRow("Notify me 5 minutes before an event starts or ends", isOn: $preferences.notifiesBeforeEvents)
-
-            if preferences.notifiesBeforeEvents, notifier.authorizationState == .blocked {
-                blockedNotificationsNote
-            }
+            notificationRows
 
             settingRow("Show a progress line under the notch", isOn: $preferences.showsRestingProgressLine)
 
@@ -78,7 +74,7 @@ struct SettingsView: View {
                 loginApprovalNote
             }
 
-            updateRow
+            UpdateRow(updateChecker: updateChecker)
 
             Divider()
                 .padding(.top, 2)
@@ -109,6 +105,9 @@ struct SettingsView: View {
         .onChange(of: preferences.notifiesBeforeEvents) { _, _ in
             onPreferencesChanged()
         }
+        .onChange(of: preferences.notificationLeadMinutes) { _, _ in
+            onPreferencesChanged()
+        }
         .onChange(of: preferences.showsRestingProgressLine) { _, _ in
             onPreferencesChanged()
         }
@@ -127,6 +126,42 @@ struct SettingsView: View {
             isSubordinate: true,
             isEnabled: preferences.showsMenuBarCountdown
         )
+    }
+
+    /// The toggle, then how early, then why nothing arrives when the system
+    /// refuses. How early stays in place, greyed out, while notifications are
+    /// off: a row that came and went resized the menu-bar window on every
+    /// toggle, and its corners went square while it did.
+    @ViewBuilder
+    private var notificationRows: some View {
+        settingRow("Notify me before an event starts or ends", isOn: $preferences.notifiesBeforeEvents)
+
+        leadTimeRow
+            .disabled(!preferences.notifiesBeforeEvents)
+
+        if preferences.notifiesBeforeEvents, notifier.authorizationState == .blocked {
+            blockedNotificationsNote
+        }
+    }
+
+    private var leadTimeRow: some View {
+        let labelStyle: HierarchicalShapeStyle = preferences.notifiesBeforeEvents ? .secondary : .tertiary
+
+        return HStack(spacing: 8) {
+            Text("How long before", bundle: Localized.resources)
+                .foregroundStyle(labelStyle)
+                .frame(maxWidth: .infinity, alignment: .leading)
+
+            Picker("", selection: $preferences.notificationLeadMinutes) {
+                ForEach(NotificationPlanner.leadTimeOptions, id: \.self) { minutes in
+                    Text("\(minutes) min", bundle: Localized.resources)
+                        .tag(minutes)
+                }
+            }
+            .pickerStyle(.menu)
+            .labelsHidden()
+            .fixedSize()
+        }
     }
 
     /// macOS only ever asks once. After a refusal the toggle above promises
@@ -195,47 +230,6 @@ struct SettingsView: View {
     private static func labelStyle(isSubordinate: Bool, isEnabled: Bool) -> HierarchicalShapeStyle {
         guard isEnabled else { return .tertiary }
         return isSubordinate ? .secondary : .primary
-    }
-
-    /// The status goes under the button rather than beside it: side by side,
-    /// the French label and a long version string cannot share 292pt.
-    private var updateRow: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Button {
-                Task { await updateChecker.check() }
-            } label: {
-                Text("Check for Updates", bundle: Localized.resources)
-            }
-            .disabled(!updateChecker.canCheck)
-
-            updateStatus
-                .font(.footnote)
-                .foregroundStyle(.secondary)
-        }
-    }
-
-    @ViewBuilder
-    private var updateStatus: some View {
-        switch updateChecker.state {
-        case .idle:
-            EmptyView()
-        case .checking:
-            ProgressView()
-                .controlSize(.mini)
-        case .upToDate:
-            Text("Up to date", bundle: Localized.resources)
-        case .failed:
-            Text("Couldn't check", bundle: Localized.resources)
-        case let .available(version, releasePage):
-            Button {
-                NSWorkspace.shared.open(releasePage)
-            } label: {
-                Text("Version \(version.description) available", bundle: Localized.resources)
-                    .underline()
-            }
-            .buttonStyle(.plain)
-            .foregroundStyle(Color.accentColor)
-        }
     }
 
     private func calendarRow(for calendar: EKCalendar) -> some View {

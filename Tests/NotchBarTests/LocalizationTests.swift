@@ -41,4 +41,9 @@ final class LocalizationTests: XCTestCase {
         )
         XCTAssertEqual(value, "Les notifications de NotchBar sont bloquées dans les Réglages Système.")
     }
+
+    func test_frenchNotificationToggle_resolves() {
+        let value = Localized.string("Notify me before an event starts or ends", locale: Locale(identifier: "fr"))
+        XCTAssertEqual(value, "Me prévenir avant le début ou la fin d'un événement")
+    }
 }

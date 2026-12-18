@@ -95,7 +95,8 @@ final class EventNotifier: ObservableObject {
         let plan = NotificationPlanner.plan(
             events: events,
             selectedCalendarIDs: preferences.selectedCalendarIdentifiers,
-            now: now
+            now: now,
+            leadMinutes: preferences.notificationLeadMinutes
         )
 
         guard plan != appliedPlan else { return }

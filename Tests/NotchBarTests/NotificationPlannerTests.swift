@@ -23,11 +23,16 @@ final class NotificationPlannerTests: XCTestCase {
         )
     }
 
-    private func plan(_ events: [CalendarEvent], selected: Set<String>? = nil) -> [PlannedNotification] {
+    private func plan(
+        _ events: [CalendarEvent],
+        selected: Set<String>? = nil,
+        leadMinutes: Int = NotificationPlanner.defaultLeadMinutes
+    ) -> [PlannedNotification] {
         NotificationPlanner.plan(
             events: events,
             selectedCalendarIDs: selected ?? [calendarID],
-            now: now
+            now: now,
+            leadMinutes: leadMinutes
         )
     }
 
@@ -59,6 +64,41 @@ final class NotificationPlannerTests: XCTestCase {
         let planned = plan([makeEvent(startOffset: 3600, durationSeconds: 3600)])
 
         XCTAssertTrue(planned.allSatisfy { $0.joinURL == nil })
+    }
+
+    // MARK: - Lead time
+
+    func test_plan_firesAtTheChosenLeadTime() {
+        let event = makeEvent(startOffset: 3600, durationSeconds: 3600)
+
+        let planned = plan([event], leadMinutes: 15)
+
+        XCTAssertEqual(planned.map(\.fireDate), [
+            now.addingTimeInterval(3600 - 900),
+            now.addingTimeInterval(7200 - 900),
+        ])
+        XCTAssertTrue(planned.allSatisfy { $0.leadMinutes == 15 })
+    }
+
+    func test_plan_skipsTheEndingNotification_forEventsNoLongerThanTheChosenLeadTime() {
+        let planned = plan([makeEvent(startOffset: 3600, durationSeconds: 600)], leadMinutes: 10)
+
+        XCTAssertEqual(planned.map(\.kind), [.starting])
+    }
+
+    func test_plan_dropsAStartAlreadyInsideTheChosenLeadTime() {
+        // Twelve minutes away: a 15-minute warning is already late, a 10-minute one is not.
+        let event = makeEvent(startOffset: 720, durationSeconds: 3600)
+
+        XCTAssertEqual(plan([event], leadMinutes: 15).map(\.kind), [.ending])
+        XCTAssertEqual(plan([event], leadMinutes: 10).map(\.kind), [.starting, .ending])
+    }
+
+    func test_message_saysTheChosenLeadTime() {
+        let planned = plan([makeEvent(startOffset: 3600, durationSeconds: 3600)], leadMinutes: 1)
+
+        XCTAssertEqual(planned[0].message(locale: Locale(identifier: "en")), "Starts in 1 min")
+        XCTAssertEqual(planned[1].message(locale: Locale(identifier: "fr")), "Se termine dans 1 min")
     }
 
     // MARK: - The past is not schedulable
