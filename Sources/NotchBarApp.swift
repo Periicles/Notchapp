@@ -9,6 +9,10 @@ struct NotchBarApp: App {
 
     var body: some Scene {
         MenuBarExtra {
+            AgendaView(
+                calendarManager: appDelegate.calendarManager,
+                preferences: appDelegate.preferences
+            )
             SettingsView(
                 preferences: appDelegate.preferences,
                 calendarManager: appDelegate.calendarManager,

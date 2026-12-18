@@ -10,6 +10,7 @@ final class Preferences: ObservableObject {
         static let showsCountdownToNextEvent = "showsCountdownToNextEvent"
         static let notifiesBeforeEvents = "notifiesBeforeEvents"
         static let showsRestingProgressLine = "showsRestingProgressLine"
+        static let showsTodayAgenda = "showsTodayAgenda"
         static let legacySingleIdentifier = "selectedCalendarIdentifier"
         static let legacySelectedCalendarIDs = "selectedCalendarIDs"
         static let legacyShowsNoMeetingState = "showsNoMeetingState"
@@ -61,6 +62,15 @@ final class Preferences: ObservableObject {
         }
     }
 
+    /// Off by default: a full day of events makes the menu-bar window much
+    /// taller above the settings, which not everyone wants to scroll past.
+    @Published var showsTodayAgenda: Bool {
+        didSet {
+            defaults.set(showsTodayAgenda, forKey: Keys.showsTodayAgenda)
+            Log.preferences.debug("Today's agenda \(self.showsTodayAgenda ? "on" : "off", privacy: .public)")
+        }
+    }
+
     var hasStoredSelection: Bool {
         defaults.object(forKey: Keys.selectedCalendarIdentifiers) != nil
     }
@@ -77,6 +87,7 @@ final class Preferences: ObservableObject {
         self.showsCountdownToNextEvent = Self.bool(in: defaults, forKey: Keys.showsCountdownToNextEvent, default: true)
         self.notifiesBeforeEvents = Self.bool(in: defaults, forKey: Keys.notifiesBeforeEvents, default: false)
         self.showsRestingProgressLine = Self.bool(in: defaults, forKey: Keys.showsRestingProgressLine, default: false)
+        self.showsTodayAgenda = Self.bool(in: defaults, forKey: Keys.showsTodayAgenda, default: false)
     }
 
     /// `UserDefaults.bool(forKey:)` cannot distinguish "stored false" from

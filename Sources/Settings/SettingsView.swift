@@ -59,6 +59,8 @@ struct SettingsView: View {
 
             countdownRows
 
+            settingRow("Show today's agenda", isOn: $preferences.showsTodayAgenda)
+
             settingRow("Notify me 5 minutes before an event starts or ends", isOn: $preferences.notifiesBeforeEvents)
 
             if preferences.notifiesBeforeEvents, notifier.authorizationState == .blocked {
