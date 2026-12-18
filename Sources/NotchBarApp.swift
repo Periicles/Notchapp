@@ -1,6 +1,7 @@
 import AppKit
 import Combine
 import SwiftUI
+@preconcurrency import UserNotifications
 
 @main
 struct NotchBarApp: App {
@@ -75,6 +76,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var panelController: NotchPanelController?
     private var cancellables = Set<AnyCancellable>()
 
+    func applicationWillFinishLaunching(_ notification: Notification) {
+        installNotificationResponder()
+    }
+
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.accessory)
         panelController = NotchPanelController(
@@ -118,5 +123,61 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 }
             }
             .store(in: &cancellables)
+    }
+}
+
+// MARK: - Notification responses
+
+extension AppDelegate: UNUserNotificationCenterDelegate {
+    /// Registers the Join button and listens for it. Done before launch
+    /// completes, so a Join pressed while NotchBar was not running still
+    /// arrives when the press relaunches it. Without an application bundle
+    /// (`swift run`) the notification centre cannot be reached at all.
+    private func installNotificationResponder() {
+        guard Bundle.main.bundleIdentifier != nil else { return }
+
+        let center = UNUserNotificationCenter.current()
+        let join = UNNotificationAction(
+            identifier: NotificationActions.joinAction,
+            title: Localized.string("Join"),
+            options: []
+        )
+        center.setNotificationCategories([
+            UNNotificationCategory(
+                identifier: NotificationActions.joinableCategory,
+                actions: [join],
+                intentIdentifiers: [],
+                options: []
+            ),
+        ])
+        center.delegate = self
+    }
+
+    nonisolated func userNotificationCenter(
+        _ center: UNUserNotificationCenter,
+        didReceive response: UNNotificationResponse,
+        withCompletionHandler completionHandler: @escaping () -> Void
+    ) {
+        let joinURL = NotificationActions.joinURL(
+            actionIdentifier: response.actionIdentifier,
+            userInfo: response.notification.request.content.userInfo
+        )
+        if let joinURL {
+            Task { @MainActor in
+                NSWorkspace.shared.open(joinURL)
+            }
+        }
+        completionHandler()
+    }
+
+    /// NotchBar counts as frontmost while its settings are open, and macOS then
+    /// holds its notifications back unless told otherwise. A meeting about to
+    /// start is worth a banner whatever has focus.
+    nonisolated func userNotificationCenter(
+        _ center: UNUserNotificationCenter,
+        willPresent notification: UNNotification,
+        withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void
+    ) {
+        completionHandler([.banner, .sound])
     }
 }
