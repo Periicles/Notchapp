@@ -41,3 +41,7 @@
 "Upcoming" = "À venir";
 "Version %@ available" = "Version %@ disponible";
 "tomorrow %@" = "demain %@";
+"Also count down to the next event" = "Décompter aussi jusqu'au prochain événement";
+"in %@" = "dans %@";
+"now" = "maintenant";
+"Next event" = "Prochain événement";

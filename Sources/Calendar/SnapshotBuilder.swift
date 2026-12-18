@@ -157,7 +157,8 @@ enum SnapshotBuilder {
             secondaryMessage: message,
             tint: event.color,
             state: .startingSoon,
-            joinURL: event.joinURL
+            joinURL: event.joinURL,
+            secondsUntilStart: max(Int(event.startDate.timeIntervalSince(now)), 0)
         )
     }
 
@@ -188,7 +189,8 @@ enum SnapshotBuilder {
             statusLabel: Localized.string("Upcoming today", locale: locale),
             secondaryMessage: Localized.string("Next: \(title) in \(countdown)", locale: locale),
             tint: event.color,
-            state: .upcomingToday
+            state: .upcomingToday,
+            secondsUntilStart: Int(interval)
         )
     }
 

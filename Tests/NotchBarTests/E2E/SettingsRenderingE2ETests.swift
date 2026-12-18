@@ -61,6 +61,30 @@ final class SettingsRenderingE2ETests: XCTestCase {
         }
     }
 
+    // The "next event" row used to show only while the countdown was on, so the
+    // toggle resized the menu-bar window, whose corners went square meanwhile.
+    func test_settings_keepTheirHeight_whetherTheCountdownIsOnOrOff() throws {
+        let heights = try [true, false].map { countdown in
+            let manager = CalendarManager(authorizationState: .granted)
+            let preferences = Fixtures.preferences(countdown: countdown)
+            let notifier = EventNotifier(scheduler: FakeScheduler(status: .authorized), isAvailable: true)
+            owned.append(contentsOf: [manager, preferences, notifier] as [AnyObject])
+            let image = try XCTUnwrap(RenderedImage(
+                SettingsView(
+                    preferences: preferences,
+                    calendarManager: manager,
+                    updateChecker: UpdateChecker(installedVersion: ReleaseVersion("1.0.0")),
+                    notifier: notifier,
+                    onPreferencesChanged: {}
+                ),
+                size: size
+            ))
+            return try XCTUnwrap(image.lastInkRow)
+        }
+
+        XCTAssertEqual(heights[0], heights[1])
+    }
+
     func test_settings_pointToSystemSettings_whenNotificationsAreBlocked() async throws {
         let scheduler = FakeScheduler(status: .denied)
         let notifier = EventNotifier(scheduler: scheduler, isAvailable: true)

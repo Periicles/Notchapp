@@ -43,20 +43,24 @@ struct NotchBarApp: App {
 }
 
 /// The status item itself: icon alone, plus the remaining time of the running
-/// event when the countdown preference is on. This is the only place NotchBar
-/// shows anything without being hovered.
+/// event — or the wait for the next one — when the countdown preference is on.
+/// This is the only place NotchBar shows anything without being hovered.
 struct MenuBarStatusLabel: View {
     @ObservedObject var progressModel: EventProgressModel
     @ObservedObject var preferences: Preferences
 
     var body: some View {
         if let countdown = progressModel.menuBarText {
+            // Nothing left to count down means the countdown is a wait.
+            let label: LocalizedStringKey = progressModel.snapshot.remainingSeconds == nil
+                ? "Next event"
+                : "Remaining"
             HStack(spacing: 4) {
                 Image(systemName: "capsule.tophalf.filled")
                 Text(countdown)
             }
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel(Text("Remaining", bundle: Localized.resources))
+            .accessibilityLabel(Text(label, bundle: Localized.resources))
             .accessibilityValue(Text(countdown))
         } else {
             Image(systemName: "capsule.tophalf.filled")

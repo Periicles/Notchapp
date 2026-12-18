@@ -94,6 +94,18 @@ final class EventProgressModelIntegrationTests: XCTestCase {
         XCTAssertNil(hidden.menuBarText)
     }
 
+    func test_menuBarText_countsDownToTheNextEvent_whenNothingRuns() {
+        // Three and a half minutes: "starting soon" whatever the time of day the
+        // suite runs, and still three once rounded down however long it takes.
+        let manager = Fixtures.calendarManager(events: [Fixtures.event(start: 210, duration: 1800)])
+        let waiting = Fixtures.preferences(countdown: true)
+        let runningOnly = Fixtures.preferences(countdown: true)
+        runningOnly.showsCountdownToNextEvent = false
+
+        XCTAssertEqual(makeModel(manager: manager, preferences: waiting).menuBarText, Localized.string("in \("3 min")"))
+        XCTAssertNil(makeModel(manager: manager, preferences: runningOnly).menuBarText)
+    }
+
     // MARK: - Hover
 
     func test_setHoverVisible_togglesTheOpenState() {

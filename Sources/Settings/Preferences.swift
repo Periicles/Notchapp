@@ -7,6 +7,7 @@ final class Preferences: ObservableObject {
     private enum Keys {
         static let selectedCalendarIdentifiers = "selectedCalendarIdentifiers"
         static let showsMenuBarCountdown = "showsMenuBarCountdown"
+        static let showsCountdownToNextEvent = "showsCountdownToNextEvent"
         static let notifiesBeforeEvents = "notifiesBeforeEvents"
         static let showsRestingProgressLine = "showsRestingProgressLine"
         static let legacySingleIdentifier = "selectedCalendarIdentifier"
@@ -27,6 +28,16 @@ final class Preferences: ObservableObject {
         didSet {
             defaults.set(showsMenuBarCountdown, forKey: Keys.showsMenuBarCountdown)
             Log.preferences.debug("Menu-bar countdown \(self.showsMenuBarCountdown ? "on" : "off", privacy: .public)")
+        }
+    }
+
+    /// On by default, and only read while the countdown itself is on: with
+    /// nothing running, the menu bar counts down to the next event of the day.
+    @Published var showsCountdownToNextEvent: Bool {
+        didSet {
+            defaults.set(showsCountdownToNextEvent, forKey: Keys.showsCountdownToNextEvent)
+            let state = self.showsCountdownToNextEvent ? "on" : "off"
+            Log.preferences.debug("Countdown to the next event \(state, privacy: .public)")
         }
     }
 
@@ -63,6 +74,7 @@ final class Preferences: ObservableObject {
 
         self.selectedCalendarIdentifiers = Set(defaults.stringArray(forKey: Keys.selectedCalendarIdentifiers) ?? [])
         self.showsMenuBarCountdown = Self.bool(in: defaults, forKey: Keys.showsMenuBarCountdown, default: true)
+        self.showsCountdownToNextEvent = Self.bool(in: defaults, forKey: Keys.showsCountdownToNextEvent, default: true)
         self.notifiesBeforeEvents = Self.bool(in: defaults, forKey: Keys.notifiesBeforeEvents, default: false)
         self.showsRestingProgressLine = Self.bool(in: defaults, forKey: Keys.showsRestingProgressLine, default: false)
     }
